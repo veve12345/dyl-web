@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>大月亮 — 审核与广告管理后台</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    :root {
+      --bg: #080d1a;
+      --card: #10192e;
+      --card-2: #16223d;
+      --text: #f3f6ff;
+      --muted: #95a4c6;
+      --moon: #ffe38a;
+      --ok: #2ecc71;
+      --warn: #f1c40f;
+      --bad: #ff5c77;
+      --accent: #5b8cff;
+      --border: rgba(255, 255, 255, 0.09);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 24px 16px 60px;
+    }
+
+    .wrap { max-width: 1140px; margin: 0 auto; }
+
+    .login-box {
+      max-width: 400px;
+      margin: 80px auto;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 28px;
+    }
+
+    .login-box h1 { font-size: 1.35rem; color: var(--moon); margin-bottom: 8px; }
+    .login-box p { color: var(--muted); font-size: 0.86rem; margin-bottom: 18px; }
+
+    .topbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px 20px;
+      margin-bottom: 20px;
+    }
+
+    .topbar h1 { font-size: 1.25rem; color: var(--moon); }
+
+    .tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 18px; }
+
+    .btn {
+      border: none;
+      border-radius: 9px;
+      padding: 8px 14px;
+      font-size: 0.86rem;
+      font-weight: 600;
+      cursor: pointer;
+      color: var(--text);
+      background: rgba(255, 255, 255, 0.08);
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .btn:hover { filter: brightness(1.1); }
+    .btn-moon { background: var(--moon); color: #161208; }
+    .btn-ok { background: rgba(46, 204, 113, 0.2); color: #67e89d; border: 1px solid rgba(46, 204, 113, 0.35); }
+    .btn-warn { background: rgba(241, 196, 15, 0.2); color: #ffe169; border: 1px solid rgba(241, 196, 15, 0.35); }
+    .btn-bad { background: rgba(255, 92, 119, 0.2); color: #ff8da1; border: 1px solid rgba(255, 92, 119, 0.35); }
+    .btn-active { background: var(--accent); color: #fff; }
+
+    .form-control {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: var(--card-2);
+      color: var(--text);
+      font-size: 0.9rem;
+      margin-bottom: 12px;
+    }
+
+    .panel {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 18px;
+      margin-bottom: 20px;
+    }
+
+    .post-item {
+      border: 1px solid var(--border);
+      background: var(--card-2);
+      border-radius: 12px;
+      padding: 14px;
+      margin-bottom: 12px;
+      display: grid;
+      gap: 10px;
+    }
+
+    .post-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .tag {
+      font-size: 0.75rem;
+      padding: 2px 8px;
+      border-radius: 6px;
+      font-weight: 700;
+    }
+
+    .tag-pending { background: rgba(241, 196, 15, 0.2); color: var(--warn); }
+    .tag-approved { background: rgba(46, 204, 113, 0.2); color: var(--ok); }
+    .tag-rejected { background: rgba(255, 92, 119, 0.2); color: var(--bad); }
+
+    .media-preview { display: flex; gap: 10px; flex-wrap: wrap; }
+    .media-preview img, .media-preview video {
+      max-height: 150px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 12px;
+    }
+  </style>
+</head>
+<body>
+  <!-- 登录界面 -->
+  <div id="loginSection" class="login-box">
+    <h1>大月亮 · 管理后台</h1>
+    <p>请使用 Supabase 管理员邮箱与密码登录</p>
+    <form onsubmit="handleLogin(event)">
+      <input id="loginEmail" class="form-control" type="email" required placeholder="管理员邮箱" />
+      <input id="loginPassword" class="form-control" type="password" required placeholder="登录密码" />
+      <button type="submit" class="btn btn-moon" style="width:100%; justify-content:center;">登录后台</button>
+    </form>
+  </div>
+
+  <!-- 后台主界面 -->
+  <div id="adminSection" class="wrap" style="display:none;">
+    <div class="topbar">
+      <div>
+        <h1>大月亮 · 审核与广告管理</h1>
+        <span id="adminUserEmail" style="font-size:0.82rem; color:var(--muted);"></span>
+      </div>
+      <div style="display:flex; gap:8px;">
+        <a href="./index.html" class="btn">返回前台</a>
+        <button class="btn btn-bad" onclick="handleLogout()">退出登录</button>
+      </div>
+    </div>
+
+    <!-- 帖子审核区 -->
+    <div class="panel">
+      <h2 style="font-size:1.05rem; margin-bottom:12px;">帖子审核与置顶/广告设置</h2>
+      <div class="tabs">
+        <button id="tab-pending" class="btn btn-active" onclick="switchFilter('pending')">待审核</button>
+        <button id="tab-approved" class="btn" onclick="switchFilter('approved')">已通过</button>
+        <button id="tab-rejected" class="btn" onclick="switchFilter('rejected')">已拒绝</button>
+        <button id="tab-all" class="btn" onclick="switchFilter('all')">全部</button>
+      </div>
+      <div id="adminPostsList">加载中...</div>
+    </div>
+
+    <!-- 广告位管理区 -->
+    <div class="panel">
+      <h2 style="font-size:1.05rem; margin-bottom:12px;">新增首页横幅广告</h2>
+      <form onsubmit="createAd(event)" class="grid-2">
+        <input id="adLabel" class="form-control" type="text" value="赞助推广" placeholder="角标文字（如：赞助推广）" required />
+        <input id="adTitle" class="form-control" type="text" placeholder="广告文案标题" required />
+        <input id="adUrl" class="form-control" type="text" placeholder="跳转链接（如 https://... 或 #support）" required />
+        <input id="adImg" class="form-control" type="url" placeholder="广告图片 URL（可选）" />
+        <div style="grid-column: 1 / -1;">
+          <button type="submit" class="btn btn-moon">+ 添加广告</button>
+        </div>
+      </form>
+
+      <h3 style="font-size:0.98rem; margin: 18px 0 10px; color:var(--muted);">现有广告列表</h3>
+      <div id="adminAdsList">加载中...</div>
+    </div>
+  </div>
+
+  <script>
+    // ====== 请替换为与 index.html 一致的 Supabase 配置 ======
+    const SUPABASE_URL = 'https://你的项目ID.supabase.co';
+    const SUPABASE_ANON_KEY = '你的_SUPABASE_ANON_KEY';
+    // ====================================================
+
+    const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+    let currentFilter = 'pending';
+
+    function esc(s) {
+      const d = document.createElement('div');
+      d.textContent = s || '';
+      return d.innerHTML;
+    }
+
+    async function handleLogin(e) {
+      e.preventDefault();
+      const email = document.getElementById('loginEmail').value.trim();
+      const password = document.getElementById('loginPassword').value;
+      const { error } = await sb.auth.signInWithPassword({ email, password });
+      if (error) {
+        alert('登录失败：' + error.message);
+        return;
+      }
+      initDashboard();
+    }
+
+    async function handleLogout() {
+      await sb.auth.signOut();
+      location.reload();
+    }
+
+    function switchFilter(filter) {
+      currentFilter = filter;
+      ['pending', 'approved', 'rejected', 'all'].forEach(k => {
+        document.getElementById('tab-' + k).classList.toggle('btn-active', k === filter);
+      });
+      loadAdminPosts();
+    }
+
+    async function loadAdminPosts() {
+      const box = document.getElementById('adminPostsList');
+      box.innerHTML = '加载中...';
+
+      let q = sb.from('posts').select('*').order('created_at', { ascending: false });
+      if (currentFilter !== 'all') q = q.eq('status', currentFilter);
+
+      const { data, error } = await q;
+      if (error) {
+        box.innerHTML = `<p style="color:var(--bad);">读取失败：${esc(error.message)}</p>`;
+        return;
+      }
+
+      if (!data || data.length === 0) {
+        box.innerHTML = '<p style="color:var(--muted);">当前分类下没有帖子。</p>';
+        return;
+      }
+
+      box.innerHTML = data.map(p => `
+        <div class="post-item">
+          <div class="post-head">
+            <div>
+              <span class="tag tag-${esc(p.status)}">${esc(p.status)}</span>
+              <strong style="margin-left:8px;">${esc(p.title)}</strong>
+            </div>
+            <span style="font-size:0.78rem; color:var(--muted);">${new Date(p.created_at).toLocaleString('zh-CN', { hour12: false })}</span>
+          </div>
+          <p style="font-size:0.88rem; color:#d0daf2; white-space:pre-wrap;">${esc(p.content)}</p>
+          <div style="font-size:0.82rem; color:var(--muted);">
+            TG: ${p.telegram ? '@' + esc(p.telegram) : '无'} ｜ WA: ${p.whatsapp ? esc(p.whatsapp) : '无'} ｜
+            置顶: ${p.is_pinned ? '是' : '否'} ｜ 推广标: ${p.is_ad ? '是' : '否'}
+          </div>
+          ${(p.image_url || p.video_url) ? `
+            <div class="media-preview">
+              ${p.image_url ? `<img src="${esc(p.image_url)}" alt="图片" />` : ''}
+              ${p.video_url ? `<video src="${esc(p.video_url)}" controls preload="metadata"></video>` : ''}
+            </div>
+          ` : ''}
+          <div style="display:flex; flex-wrap:wrap; gap:8px;">
+            <button class="btn btn-ok" onclick="setPostStatus('${p.id}', 'approved')">通过</button>
+            <button class="btn btn-warn" onclick="setPostStatus('${p.id}', 'rejected')">拒绝</button>
+            <button class="btn" onclick="togglePostFlag('${p.id}', 'is_pinned', ${!p.is_pinned})">${p.is_pinned ? '取消置顶' : '设为置顶'}</button>
+            <button class="btn" onclick="togglePostFlag('${p.id}', 'is_ad', ${!p.is_ad})">${p.is_ad ? '取消推广标' : '设为推广标'}</button>
+            <button class="btn btn-bad" onclick="deletePost('${p.id}')">删除</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    async function setPostStatus(id, status) {
+      const { error } = await sb.from('posts').update({ status }).eq('id', id);
+      if (error) return alert('操作失败：' + error.message);
+      loadAdminPosts();
+    }
+
+    async function togglePostFlag(id, field, val) {
+      const { error } = await sb.from('posts').update({ [field]: val }).eq('id', id);
+      if (error) return alert('操作失败：' + error.message);
+      loadAdminPosts();
+    }
+
+    async function deletePost(id) {
+      if (!confirm('确定彻底删除这条帖子吗？')) return;
+      const { error } = await sb.from('posts').delete().eq('id', id);
+      if (error) return alert('删除失败：' + error.message);
+      loadAdminPosts();
+    }
+
+    async function createAd(e) {
+      e.preventDefault();
+      const label = document.getElementById('adLabel').value.trim();
+      const title = document.getElementById('adTitle').value.trim();
+      const target_url = document.getElementById('adUrl').value.trim();
+      const image_url = document.getElementById('adImg').value.trim() || null;
+
+      const { error } = await sb.from('ads').insert([{
+        label, title, target_url, image_url, placement: 'banner', is_active: true
+      }]);
+      if (error) return alert('添加广告失败：' + error.message);
+      e.target.reset();
+      document.getElementById('adLabel').value = '赞助推广';
+      loadAdminAds();
+    }
+
+    async function loadAdminAds() {
+      const box = document.getElementById('adminAdsList');
+      const { data, error } = await sb.from('ads').select('*').order('created_at', { ascending: false });
+      if (error) {
+        box.innerHTML = `<p style="color:var(--bad);">读取广告失败：${esc(error.message)}</p>`;
+        return;
+      }
+      if (!data || data.length === 0) {
+        box.innerHTML = '<p style="color:var(--muted);">暂无广告数据。</p>';
+        return;
+      }
+      box.innerHTML = data.map(ad => `
+        <div class="post-head" style="padding:10px 12px; border:1px solid var(--border); border-radius:10px; margin-bottom:8px; background:var(--card-2);">
+          <div>
+            <span class="tag ${ad.is_active ? 'tag-approved' : 'tag-rejected'}">${ad.is_active ? '投放中' : '已下架'}</span>
+            <strong style="margin-left:6px;">[${esc(ad.label)}] ${esc(ad.title)}</strong>
+            <div style="font-size:0.78rem; color:var(--muted); margin-top:2px;">链接：${esc(ad.target_url)}</div>
+          </div>
+          <div style="display:flex; gap:6px;">
+            <button class="btn" onclick="toggleAd('${ad.id}', ${!ad.is_active})">${ad.is_active ? '下架' : '启用'}</button>
+            <button class="btn btn-bad" onclick="deleteAd('${ad.id}')">删除</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    async function toggleAd(id, is_active) {
+      const { error } = await sb.from('ads').update({ is_active }).eq('id', id);
+      if (error) return alert('更新失败：' + error.message);
+      loadAdminAds();
+    }
+
+    async function deleteAd(id) {
+      if (!confirm('确定删除该广告？')) return;
+      const { error } = await sb.from('ads').delete().eq('id', id);
+      if (error) return alert('删除失败：' + error.message);
+      loadAdminAds();
+    }
+
+    async function initDashboard() {
+      const { data: { user } } = await sb.auth.getUser();
+      if (!user) return;
+      document.getElementById('loginSection').style.display = 'none';
+      document.getElementById('adminSection').style.display = 'block';
+      document.getElementById('adminUserEmail').textContent = '已登录：' + user.email;
+      loadAdminPosts();
+      loadAdminAds();
+    }
+
+    (async () => {
+      const { data: { session } } = await sb.auth.getSession();
+      if (session) initDashboard();
+    })();
+  </script>
+</body>
+</html>
