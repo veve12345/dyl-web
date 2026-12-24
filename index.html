@@ -1,0 +1,977 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>大月亮 — 自由发布 · 一键直连 · 海报分享</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
+  <style>
+    :root {
+      --bg: #070b16;
+      --bg-soft: #0e1529;
+      --card: #121b33;
+      --card-hover: #172240;
+      --text: #f3f6ff;
+      --muted: #98a6c7;
+      --moon: #ffe38a;
+      --moon-glow: rgba(255, 227, 138, 0.35);
+      --accent: #5b8cff;
+      --tg: #2aabee;
+      --wa: #25d366;
+      --danger: #ff5c77;
+      --border: rgba(255, 255, 255, 0.09);
+      --radius: 16px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Microsoft YaHei", sans-serif;
+      background:
+        radial-gradient(circle at 82% 8%, rgba(255, 227, 138, 0.14), transparent 34%),
+        radial-gradient(circle at 15% 20%, rgba(91, 140, 255, 0.12), transparent 40%),
+        var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      padding-bottom: 96px;
+      line-height: 1.55;
+    }
+
+    .container {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 0 18px;
+    }
+
+    /* 顶部导航 */
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      backdrop-filter: blur(14px);
+      background: rgba(7, 11, 22, 0.78);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .nav-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: 70px;
+      gap: 12px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      text-decoration: none;
+      color: var(--text);
+    }
+
+    .moon-logo {
+      width: 44px;
+      height: 44px;
+      flex-shrink: 0;
+      filter: drop-shadow(0 0 12px var(--moon-glow));
+    }
+
+    .brand-name {
+      font-size: 1.3rem;
+      font-weight: 800;
+      letter-spacing: 0.5px;
+      background: linear-gradient(135deg, #fff6cf 0%, var(--moon) 65%, #ffbe55 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .brand-sub {
+      font-size: 0.75rem;
+      color: var(--muted);
+      display: block;
+    }
+
+    .nav-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .btn {
+      border: none;
+      border-radius: 10px;
+      padding: 10px 16px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      text-decoration: none;
+      transition: transform 0.15s ease, opacity 0.15s ease, background 0.15s ease;
+    }
+
+    .btn:active { transform: scale(0.97); }
+    .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+
+    .btn-primary {
+      background: linear-gradient(135deg, var(--moon), #ffbe55);
+      color: #161208;
+      box-shadow: 0 4px 18px rgba(255, 208, 102, 0.25);
+    }
+
+    .btn-ghost {
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+
+    .btn-ghost:hover { background: rgba(255, 255, 255, 0.11); }
+
+    .btn-tg { background: rgba(42, 171, 238, 0.18); color: #67c7fa; border: 1px solid rgba(42, 171, 238, 0.35); }
+    .btn-wa { background: rgba(37, 211, 102, 0.18); color: #65eb97; border: 1px solid rgba(37, 211, 102, 0.35); }
+    .btn-poster { background: rgba(91, 140, 255, 0.18); color: #9dbaff; border: 1px solid rgba(91, 140, 255, 0.35); }
+
+    /* 广告横幅 */
+    .ad-banner-wrap {
+      margin-top: 18px;
+      display: grid;
+      gap: 10px;
+    }
+
+    .ad-banner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      padding: 12px 16px;
+      border-radius: 14px;
+      background: linear-gradient(90deg, rgba(255, 227, 138, 0.12), rgba(91, 140, 255, 0.14));
+      border: 1px solid rgba(255, 227, 138, 0.28);
+      color: var(--text);
+      text-decoration: none;
+    }
+
+    .ad-banner img {
+      height: 44px;
+      width: auto;
+      max-width: 120px;
+      object-fit: cover;
+      border-radius: 8px;
+    }
+
+    .ad-tag {
+      font-size: 0.72rem;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgba(255, 227, 138, 0.22);
+      color: var(--moon);
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+
+    /* 顶部简介栏 */
+    .hero {
+      padding: 26px 0 14px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .hero h1 { font-size: 1.5rem; margin-bottom: 4px; }
+    .hero p { color: var(--muted); font-size: 0.92rem; }
+
+    /* 帖子网格 */
+    .feed-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+      gap: 18px;
+      margin-top: 12px;
+    }
+
+    .post-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      transition: transform 0.18s ease, border-color 0.18s ease, background 0.18s ease;
+    }
+
+    .post-card:hover {
+      transform: translateY(-2px);
+      background: var(--card-hover);
+      border-color: rgba(255, 227, 138, 0.28);
+    }
+
+    .post-card.pinned {
+      border-color: rgba(255, 227, 138, 0.55);
+      box-shadow: 0 0 0 1px rgba(255, 227, 138, 0.15);
+    }
+
+    .post-media {
+      width: 100%;
+      background: #090e1c;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .post-media img,
+    .post-media video {
+      width: 100%;
+      max-height: 280px;
+      object-fit: cover;
+      display: block;
+    }
+
+    .post-body {
+      padding: 16px;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .badges {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .badge {
+      font-size: 0.72rem;
+      padding: 2px 8px;
+      border-radius: 6px;
+      font-weight: 700;
+    }
+
+    .badge-pin { background: rgba(255, 227, 138, 0.2); color: var(--moon); }
+    .badge-ad { background: rgba(255, 190, 85, 0.2); color: #ffd178; }
+    .badge-time { background: rgba(255, 255, 255, 0.06); color: var(--muted); font-weight: 500; }
+
+    .post-title {
+      font-size: 1.08rem;
+      font-weight: 700;
+      word-break: break-word;
+    }
+
+    .post-content {
+      font-size: 0.92rem;
+      color: #cfd8f2;
+      white-space: pre-wrap;
+      word-break: break-word;
+      flex: 1;
+    }
+
+    .post-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
+    }
+
+    .post-actions .btn {
+      padding: 8px 11px;
+      font-size: 0.82rem;
+      flex: 1 1 auto;
+    }
+
+    .empty-state {
+      grid-column: 1 / -1;
+      text-align: center;
+      padding: 56px 20px;
+      background: var(--card);
+      border: 1px dashed var(--border);
+      border-radius: var(--radius);
+      color: var(--muted);
+    }
+
+    /* 在线客服悬浮按钮 */
+    .cs-fab {
+      position: fixed;
+      right: 20px;
+      bottom: 20px;
+      z-index: 40;
+      border-radius: 999px;
+      padding: 13px 18px;
+      background: linear-gradient(135deg, #3a7afe, #679eff);
+      color: #fff;
+      font-weight: 700;
+      font-size: 0.9rem;
+      border: none;
+      box-shadow: 0 8px 24px rgba(58, 122, 254, 0.4);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* 弹窗遮罩 */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(3, 6, 14, 0.76);
+      backdrop-filter: blur(6px);
+      z-index: 60;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .modal-backdrop.show { display: flex; }
+
+    .modal {
+      width: 100%;
+      max-width: 540px;
+      max-height: 90vh;
+      overflow-y: auto;
+      background: var(--bg-soft);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 22px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+    }
+
+    .modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 16px;
+    }
+
+    .modal-header h2 { font-size: 1.15rem; }
+
+    .close-btn {
+      background: rgba(255, 255, 255, 0.07);
+      border: none;
+      color: var(--text);
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+      font-size: 1.1rem;
+      cursor: pointer;
+    }
+
+    .form-group { margin-bottom: 14px; }
+    .form-group label {
+      display: block;
+      font-size: 0.85rem;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+
+    .form-control {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--text);
+      font-size: 0.92rem;
+    }
+
+    .form-control:focus {
+      outline: none;
+      border-color: var(--moon);
+    }
+
+    textarea.form-control { min-height: 96px; resize: vertical; }
+
+    .row-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    .hint { font-size: 0.76rem; color: var(--muted); margin-top: 4px; }
+
+    /* 海报预览 */
+    #posterPreviewBox {
+      text-align: center;
+    }
+
+    #posterCanvas {
+      width: 100%;
+      max-width: 420px;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      display: block;
+      margin: 0 auto 14px;
+    }
+
+    @media (max-width: 600px) {
+      .row-2 { grid-template-columns: 1fr; }
+      .brand-sub { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="container nav-inner">
+      <a href="#" class="brand">
+        <!-- 圆圆的大月亮 Logo -->
+        <svg class="moon-logo" viewBox="0 0 100 100" aria-hidden="true">
+          <defs>
+            <radialGradient id="fullMoonGrad" cx="38%" cy="35%" r="65%">
+              <stop offset="0%" stop-color="#fffbe6" />
+              <stop offset="55%" stop-color="#ffe38a" />
+              <stop offset="100%" stop-color="#f2b84b" />
+            </radialGradient>
+          </defs>
+          <circle cx="50" cy="50" r="46" fill="rgba(255, 227, 138, 0.16)" />
+          <circle cx="50" cy="50" r="36" fill="url(#fullMoonGrad)" />
+          <circle cx="38" cy="39" r="6" fill="rgba(214, 152, 46, 0.22)" />
+          <circle cx="62" cy="57" r="8" fill="rgba(214, 152, 46, 0.18)" />
+          <circle cx="44" cy="65" r="4.5" fill="rgba(214, 152, 46, 0.2)" />
+        </svg>
+        <div>
+          <span class="brand-name">大月亮</span>
+          <span class="brand-sub">自由发布 · 即时沟通 · 海报一键生成</span>
+        </div>
+      </a>
+
+      <div class="nav-actions">
+        <button class="btn btn-ghost" onclick="openSupportModal()">在线客服</button>
+        <button class="btn btn-primary" onclick="openPostModal()">+ 发布内容</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- 顶部广告位 -->
+    <div id="adBannerList" class="ad-banner-wrap"></div>
+
+    <div class="hero">
+      <div>
+        <h1>大月亮广场</h1>
+        <p>上传文案、图片或视频，留下 Telegram / WhatsApp 联系方式；所有帖子可一键生成附带「大月亮」名称与官网二维码的海报。</p>
+      </div>
+      <button class="btn btn-ghost" onclick="loadPosts()">刷新列表</button>
+    </div>
+
+    <!-- 帖子展示区 -->
+    <section id="postsFeed" class="feed-grid">
+      <div class="empty-state">正在加载内容...</div>
+    </section>
+  </main>
+
+  <!-- 在线客服悬浮按钮 -->
+  <button class="cs-fab" onclick="openSupportModal()">💬 在线客服</button>
+
+  <!-- 发布弹窗 -->
+  <div id="postModal" class="modal-backdrop" onclick="backdropClose(event, 'postModal')">
+    <div class="modal">
+      <div class="modal-header">
+        <h2>发布到「大月亮」</h2>
+        <button class="close-btn" onclick="closeModal('postModal')">&times;</button>
+      </div>
+      <form id="postForm" onsubmit="submitPost(event)">
+        <div class="form-group">
+          <label for="postTitle">标题 *</label>
+          <input id="postTitle" class="form-control" type="text" required maxlength="80" placeholder="请输入简短醒目的标题" />
+        </div>
+        <div class="form-group">
+          <label for="postContent">文案详情 *</label>
+          <textarea id="postContent" class="form-control" required maxlength="1500" placeholder="填写你想分享或推广的文案内容..."></textarea>
+        </div>
+        <div class="row-2">
+          <div class="form-group">
+            <label for="postTelegram">Telegram 用户名（选填）</label>
+            <input id="postTelegram" class="form-control" type="text" placeholder="例如：dayueliang_bot（无需 @）" />
+          </div>
+          <div class="form-group">
+            <label for="postWhatsapp">WhatsApp 手机号（选填）</label>
+            <input id="postWhatsapp" class="form-control" type="text" placeholder="含国家区号，如：60123456789" />
+          </div>
+        </div>
+        <div class="row-2">
+          <div class="form-group">
+            <label for="postImage">上传图片（选填，≤10MB）</label>
+            <input id="postImage" class="form-control" type="file" accept="image/*" />
+          </div>
+          <div class="form-group">
+            <label for="postVideo">上传视频（选填，≤25MB）</label>
+            <input id="postVideo" class="form-control" type="file" accept="video/mp4,video/webm,video/quicktime" />
+          </div>
+        </div>
+        <p class="hint">提交后进入审核队列，审核通过即可在首页公开展示与生成海报。</p>
+        <div style="margin-top: 16px; display: flex; gap: 10px; justify-content: flex-end;">
+          <button type="button" class="btn btn-ghost" onclick="closeModal('postModal')">取消</button>
+          <button id="submitPostBtn" type="submit" class="btn btn-primary">提交审核</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 海报生成弹窗 -->
+  <div id="posterModal" class="modal-backdrop" onclick="backdropClose(event, 'posterModal')">
+    <div class="modal">
+      <div class="modal-header">
+        <h2>生成「大月亮」分享海报</h2>
+        <button class="close-btn" onclick="closeModal('posterModal')">&times;</button>
+      </div>
+      <div id="posterPreviewBox">
+        <canvas id="posterCanvas" width="840" height="1180"></canvas>
+        <div id="hiddenQrHolder" style="display:none;"></div>
+        <div style="display: flex; gap: 10px; justify-content: center; flex-wrap: wrap;">
+          <button class="btn btn-primary" onclick="downloadPoster()">下载海报 PNG</button>
+          <button class="btn btn-ghost" onclick="closeModal('posterModal')">关闭</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 在线客服弹窗 -->
+  <div id="supportModal" class="modal-backdrop" onclick="backdropClose(event, 'supportModal')">
+    <div class="modal">
+      <div class="modal-header">
+        <h2>联系「大月亮」在线客服</h2>
+        <button class="close-btn" onclick="closeModal('supportModal')">&times;</button>
+      </div>
+      <p style="color: var(--muted); font-size: 0.9rem; margin-bottom: 16px;">
+        广告投放合作、置顶推广、投稿咨询或账号问题，请通过以下方式联系客服：
+      </p>
+      <div style="display: grid; gap: 10px;">
+        <a id="csTgLink" class="btn btn-tg" href="#" target="_blank" rel="noopener">Telegram 在线客服</a>
+        <a id="csWaLink" class="btn btn-wa" href="#" target="_blank" rel="noopener">WhatsApp 在线客服</a>
+      </div>
+      <!-- 如需接入第三方网页聊天插件（如 Tawk.to / Crisp），可在此处粘贴官方脚本 -->
+    </div>
+  </div>
+
+  <script>
+    // ====== 请替换为你的真实配置 ======
+    const SUPABASE_URL = 'https://你的项目ID.supabase.co';
+    const SUPABASE_ANON_KEY = '你的_SUPABASE_ANON_KEY';
+    const SITE_NAME = '大月亮';
+    const SITE_URL = window.location.origin + window.location.pathname;
+    const SUPPORT_TELEGRAM = 'your_cs_username'; // 替换为客服 TG 用户名
+    const SUPPORT_WHATSAPP = '60123456789';    // 替换为客服 WA 号码（纯数字带区号）
+    // ==================================
+
+    const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+    let postsCache = [];
+
+    document.getElementById('csTgLink').href = `https://t.me/${cleanTg(SUPPORT_TELEGRAM)}`;
+    document.getElementById('csWaLink').href = `https://wa.me/${cleanWa(SUPPORT_WHATSAPP)}?text=${encodeURIComponent('你好，我想咨询「大月亮」网站相关业务')}`;
+
+    function cleanTg(val) {
+      return (val || '').trim().replace(/^@/, '').replace(/^https?:\/\/t\.me\//i, '');
+    }
+
+    function cleanWa(val) {
+      return (val || '').replace(/\D/g, '');
+    }
+
+    function escapeHtml(str) {
+      const div = document.createElement('div');
+      div.textContent = str || '';
+      return div.innerHTML;
+    }
+
+    function formatTime(iso) {
+      try {
+        return new Date(iso).toLocaleString('zh-CN', { hour12: false });
+      } catch {
+        return '';
+      }
+    }
+
+    function openPostModal() {
+      document.getElementById('postModal').classList.add('show');
+    }
+
+    function openSupportModal() {
+      document.getElementById('supportModal').classList.add('show');
+    }
+
+    function closeModal(id) {
+      document.getElementById(id).classList.remove('show');
+    }
+
+    function backdropClose(e, id) {
+      if (e.target.id === id) closeModal(id);
+    }
+
+    async function loadAds() {
+      const wrap = document.getElementById('adBannerList');
+      try {
+        const { data, error } = await sb
+          .from('ads')
+          .select('*')
+          .eq('is_active', true)
+          .eq('placement', 'banner')
+          .order('sort_order', { ascending: true })
+          .order('created_at', { ascending: false });
+
+        if (error || !data || data.length === 0) {
+          wrap.innerHTML = '';
+          return;
+        }
+
+        wrap.innerHTML = data.map(ad => {
+          const isSupport = ad.target_url === '#support';
+          const hrefAttr = isSupport ? 'href="javascript:void(0)" onclick="openSupportModal()"' : `href="${escapeHtml(ad.target_url)}" target="_blank" rel="noopener"`;
+          return `
+            <a class="ad-banner" ${hrefAttr}>
+              <div style="display:flex; align-items:center; gap:10px; min-width:0;">
+                <span class="ad-tag">${escapeHtml(ad.label || '广告')}</span>
+                <span style="font-weight:600; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${escapeHtml(ad.title)}</span>
+              </div>
+              ${ad.image_url ? `<img src="${escapeHtml(ad.image_url)}" crossorigin="anonymous" alt="广告图" />` : '<span style="color:var(--moon); font-size:0.85rem;">查看详情 →</span>'}
+            </a>
+          `;
+        }).join('');
+      } catch (err) {
+        console.error('加载广告失败:', err);
+      }
+    }
+
+    async function loadPosts() {
+      const feed = document.getElementById('postsFeed');
+      feed.innerHTML = '<div class="empty-state">正在加载内容...</div>';
+
+      try {
+        const { data, error } = await sb
+          .from('posts')
+          .select('*')
+          .eq('status', 'approved')
+          .order('is_pinned', { ascending: false })
+          .order('is_ad', { ascending: false })
+          .order('created_at', { ascending: false });
+
+        if (error) throw error;
+        postsCache = data || [];
+
+        if (postsCache.length === 0) {
+          feed.innerHTML = '<div class="empty-state">暂无已发布内容，点击右上角「+ 发布内容」成为第一位发布者吧！</div>';
+          return;
+        }
+
+        feed.innerHTML = postsCache.map(post => {
+          const tg = cleanTg(post.telegram);
+          const wa = cleanWa(post.whatsapp);
+
+          let mediaHtml = '';
+          if (post.video_url) {
+            mediaHtml += `<div class="post-media"><video src="${escapeHtml(post.video_url)}" controls playsinline preload="metadata"></video></div>`;
+          }
+          if (post.image_url) {
+            mediaHtml += `<div class="post-media"><img src="${escapeHtml(post.image_url)}" crossorigin="anonymous" loading="lazy" alt="${escapeHtml(post.title)}" /></div>`;
+          }
+
+          return `
+            <article class="post-card ${post.is_pinned ? 'pinned' : ''}">
+              ${mediaHtml}
+              <div class="post-body">
+                <div class="badges">
+                  ${post.is_pinned ? '<span class="badge badge-pin">📌 置顶</span>' : ''}
+                  ${post.is_ad ? '<span class="badge badge-ad">✨ 推广</span>' : ''}
+                  <span class="badge badge-time">${escapeHtml(formatTime(post.created_at))}</span>
+                </div>
+                <h3 class="post-title">${escapeHtml(post.title)}</h3>
+                <p class="post-content">${escapeHtml(post.content)}</p>
+                <div class="post-actions">
+                  ${tg ? `<a class="btn btn-tg" href="https://t.me/${escapeHtml(tg)}" target="_blank" rel="noopener">Telegram</a>` : ''}
+                  ${wa ? `<a class="btn btn-wa" href="https://wa.me/${escapeHtml(wa)}" target="_blank" rel="noopener">WhatsApp</a>` : ''}
+                  <button class="btn btn-poster" onclick="generatePoster('${post.id}')">生成海报</button>
+                </div>
+              </div>
+            </article>
+          `;
+        }).join('');
+      } catch (err) {
+        console.error(err);
+        feed.innerHTML = '<div class="empty-state">加载失败，请检查 Supabase 配置或网络后重试。</div>';
+      }
+    }
+
+    async function uploadFile(file, prefix) {
+      const ext = (file.name.split('.').pop() || 'bin').toLowerCase().replace(/[^a-z0-9]/g, '');
+      const path = `${prefix}/${Date.now()}_${Math.random().toString(36).slice(2, 8)}.${ext}`;
+      const { error } = await sb.storage.from('media').upload(path, file, {
+        cacheControl: '3600',
+        upsert: false
+      });
+      if (error) throw error;
+      const { data } = sb.storage.from('media').getPublicUrl(path);
+      return data.publicUrl;
+    }
+
+    async function submitPost(e) {
+      e.preventDefault();
+      const btn = document.getElementById('submitPostBtn');
+      const title = document.getElementById('postTitle').value.trim();
+      const content = document.getElementById('postContent').value.trim();
+      const telegram = cleanTg(document.getElementById('postTelegram').value);
+      const whatsapp = cleanWa(document.getElementById('postWhatsapp').value);
+      const imgFile = document.getElementById('postImage').files[0];
+      const vidFile = document.getElementById('postVideo').files[0];
+
+      if (imgFile && imgFile.size > 10 * 1024 * 1024) {
+        alert('图片大小不能超过 10MB');
+        return;
+      }
+      if (vidFile && vidFile.size > 25 * 1024 * 1024) {
+        alert('视频大小不能超过 25MB');
+        return;
+      }
+
+      btn.disabled = true;
+      btn.textContent = '上传中...';
+
+      try {
+        let image_url = null;
+        let video_url = null;
+
+        if (imgFile) image_url = await uploadFile(imgFile, 'images');
+        if (vidFile) video_url = await uploadFile(vidFile, 'videos');
+
+        const { error } = await sb.from('posts').insert([{
+          title,
+          content,
+          telegram: telegram || null,
+          whatsapp: whatsapp || null,
+          image_url,
+          video_url,
+          status: 'pending',
+          is_pinned: false,
+          is_ad: false
+        }]);
+
+        if (error) throw error;
+
+        alert('提交成功！内容已进入审核队列，通过后将在首页展示。');
+        document.getElementById('postForm').reset();
+        closeModal('postModal');
+      } catch (err) {
+        console.error(err);
+        alert('发布失败：' + (err.message || '请稍后再试'));
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '提交审核';
+      }
+    }
+
+    // 绘制圆圆的大月亮 Logo 到 Canvas
+    function drawMoonOnCanvas(ctx, cx, cy, r) {
+      ctx.save();
+      const glow = ctx.createRadialGradient(cx, cy, r * 0.4, cx, cy, r * 1.45);
+      glow.addColorStop(0, 'rgba(255, 227, 138, 0.35)');
+      glow.addColorStop(1, 'rgba(255, 227, 138, 0)');
+      ctx.fillStyle = glow;
+      ctx.beginPath();
+      ctx.arc(cx, cy, r * 1.45, 0, Math.PI * 2);
+      ctx.fill();
+
+      const grad = ctx.createRadialGradient(cx - r * 0.25, cy - r * 0.25, r * 0.1, cx, cy, r);
+      grad.addColorStop(0, '#fffbe6');
+      grad.addColorStop(0.6, '#ffe38a');
+      grad.addColorStop(1, '#f2b84b');
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.arc(cx, cy, r, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = 'rgba(214, 152, 46, 0.2)';
+      ctx.beginPath();
+      ctx.arc(cx - r * 0.25, cy - r * 0.2, r * 0.15, 0, Math.PI * 2);
+      ctx.arc(cx + r * 0.3, cy + r * 0.22, r * 0.2, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    function wrapText(ctx, text, x, y, maxWidth, lineHeight, maxLines) {
+      const chars = Array.from(text || '');
+      let line = '';
+      let currentY = y;
+      let linesCount = 0;
+
+      for (let i = 0; i < chars.length; i++) {
+        const testLine = line + chars[i];
+        if (ctx.measureText(testLine).width > maxWidth && line !== '') {
+          linesCount++;
+          if (maxLines && linesCount >= maxLines) {
+            ctx.fillText(line.slice(0, -1) + '…', x, currentY);
+            return currentY + lineHeight;
+          }
+          ctx.fillText(line, x, currentY);
+          line = chars[i];
+          currentY += lineHeight;
+        } else {
+          line = testLine;
+        }
+      }
+      if (line) {
+        ctx.fillText(line, x, currentY);
+        currentY += lineHeight;
+      }
+      return currentY;
+    }
+
+    function buildQrCanvas(url, size) {
+      return new Promise(resolve => {
+        const holder = document.getElementById('hiddenQrHolder');
+        holder.innerHTML = '';
+        new QRCode(holder, {
+          text: url,
+          width: size,
+          height: size,
+          colorDark: '#0b1020',
+          colorLight: '#ffffff',
+          correctLevel: QRCode.CorrectLevel.M
+        });
+        setTimeout(() => {
+          const canvas = holder.querySelector('canvas');
+          const img = holder.querySelector('img');
+          if (canvas) return resolve(canvas);
+          if (img) {
+            const c = document.createElement('canvas');
+            c.width = size;
+            c.height = size;
+            c.getContext('2d').drawImage(img, 0, 0, size, size);
+            return resolve(c);
+          }
+          resolve(null);
+        }, 60);
+      });
+    }
+
+    function loadImageSafe(url) {
+      return new Promise(resolve => {
+        if (!url) return resolve(null);
+        const img = new Image();
+        img.crossOrigin = 'anonymous';
+        img.onload = () => resolve(img);
+        img.onerror = () => resolve(null);
+        img.src = url;
+      });
+    }
+
+    async function generatePoster(postId) {
+      const post = postsCache.find(p => p.id === postId);
+      if (!post) return;
+
+      document.getElementById('posterModal').classList.add('show');
+      const canvas = document.getElementById('posterCanvas');
+      const ctx = canvas.getContext('2d');
+      const W = canvas.width;
+      const H = canvas.height;
+
+      // 背景
+      const bgGrad = ctx.createLinearGradient(0, 0, W, H);
+      bgGrad.addColorStop(0, '#0a1022');
+      bgGrad.addColorStop(0.55, '#111a36');
+      bgGrad.addColorStop(1, '#090e1c');
+      ctx.fillStyle = bgGrad;
+      ctx.fillRect(0, 0, W, H);
+
+      // 顶部品牌区：圆圆的大月亮 + 官网名字「大月亮」
+      drawMoonOnCanvas(ctx, 98, 96, 42);
+      ctx.fillStyle = '#ffe38a';
+      ctx.font = 'bold 42px sans-serif';
+      ctx.fillText(SITE_NAME, 158, 102);
+
+      ctx.fillStyle = '#9fb0d8';
+      ctx.font = '22px sans-serif';
+      ctx.fillText('扫码访问「大月亮」查看更多精彩内容', 158, 136);
+
+      // 分割线
+      ctx.strokeStyle = 'rgba(255, 227, 138, 0.22)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(56, 166);
+      ctx.lineTo(W - 56, 166);
+      ctx.stroke();
+
+      let cursorY = 205;
+
+      // 如有配图则绘制
+      const postImg = await loadImageSafe(post.image_url);
+      if (postImg) {
+        const boxW = W - 112;
+        const boxH = 380;
+        const scale = Math.max(boxW / postImg.width, boxH / postImg.height);
+        const sw = boxW / scale;
+        const sh = boxH / scale;
+        const sx = (postImg.width - sw) / 2;
+        const sy = (postImg.height - sh) / 2;
+
+        ctx.save();
+        ctx.beginPath();
+        ctx.roundRect(56, cursorY, boxW, boxH, 20);
+        ctx.clip();
+        ctx.drawImage(postImg, sx, sy, sw, sh, 56, cursorY, boxW, boxH);
+        ctx.restore();
+        cursorY += boxH + 34;
+      }
+
+      // 帖子标题
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 36px sans-serif';
+      cursorY = wrapText(ctx, post.title, 56, cursorY + 10, W - 112, 48, 2);
+
+      // 帖子文案
+      ctx.fillStyle = '#d3ddf5';
+      ctx.font = '26px sans-serif';
+      const maxContentLines = postImg ? 5 : 11;
+      cursorY = wrapText(ctx, post.content, 56, cursorY + 12, W - 112, 38, maxContentLines);
+
+      // 联系方式提示
+      const contacts = [];
+      if (post.telegram) contacts.push(`TG: @${cleanTg(post.telegram)}`);
+      if (post.whatsapp) contacts.push(`WA: ${cleanWa(post.whatsapp)}`);
+      if (contacts.length > 0) {
+        ctx.fillStyle = '#ffe38a';
+        ctx.font = 'bold 24px sans-serif';
+        ctx.fillText(contacts.join('   |   '), 56, H - 235);
+      }
+
+      // 底部二维码卡片
+      const footerY = H - 205;
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.06)';
+      ctx.beginPath();
+      ctx.roundRect(56, footerY, W - 112, 156, 20);
+      ctx.fill();
+
+      const qrSize = 120;
+      const qrCanvas = await buildQrCanvas(SITE_URL, qrSize);
+      if (qrCanvas) {
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.roundRect(74, footerY + 18, qrSize + 12, qrSize + 12, 10);
+        ctx.fill();
+        ctx.drawImage(qrCanvas, 80, footerY + 24, qrSize, qrSize);
+      }
+
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 28px sans-serif';
+      ctx.fillText(`${SITE_NAME}官方网站`, 222, footerY + 64);
+
+      ctx.fillStyle = '#9fb0d8';
+      ctx.font = '20px sans-serif';
+      ctx.fillText('长按识别二维码进入官网', 222, footerY + 102);
+      ctx.fillStyle = '#7384ad';
+      ctx.font = '18px sans-serif';
+      ctx.fillText(SITE_URL.slice(0, 42), 222, footerY + 132);
+    }
+
+    function downloadPoster() {
+      const canvas = document.getElementById('posterCanvas');
+      const link = document.createElement('a');
+      link.download = `大月亮海报_${Date.now()}.png`;
+      link.href = canvas.toDataURL('image/png');
+      link.click();
+    }
+
+    loadAds();
+    loadPosts();
+  </script>
+</body>
+</html>
