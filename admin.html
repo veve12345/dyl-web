@@ -363,8 +363,8 @@
       <div class="filter-bar">
         <select id="filterRegion" class="filter-select" onchange="onFilterRegionChange()">
           <option value="all">全部一级类型（海外/国内/博彩）</option>
-          <option value="overseas">海外类型（12项）</option>
-          <option value="domestic">国内类型（12项）</option>
+          <option value="overseas">海外类型（18项）</option>
+          <option value="domestic">国内类型（18项）</option>
           <option value="betting">博彩类型（大类）</option>
         </select>
         <select id="filterCategory" class="filter-select" onchange="loadAdminPosts()">
@@ -402,13 +402,17 @@
     const OVERSEAS_CATS = [
       '海外数据', '海外通道', '海外号商', '海外盘口搭建',
       '海外打粉', '海外AI建模', '海外翻译器', '海外卡商',
-      '海外接码', '海外招商', '海外群主', '海外投流'
+      '海外接码', '海外招商', '海外群主', '海外投流',
+      '海外代付', '海外支付', '海外引流', '海外社媒代运营',
+      '海外梯子/代理', '海外云服务器/域名'
     ];
 
     const DOMESTIC_CATS = [
       '数据', '通道', '号商', '盘口搭建',
       '打粉', 'AI建模', '翻译器', '卡商',
-      '接码', '招商', '群主', '投流'
+      '接码', '招商', '群主', '投流',
+      '代付', '支付', '引流', '社媒代运营',
+      '代理/线路', '云服务器/域名'
     ];
 
     const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
