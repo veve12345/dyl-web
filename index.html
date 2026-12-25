@@ -768,13 +768,23 @@
         <button class="close-btn" onclick="closeModal('postModal')">&times;</button>
       </div>
       <form id="postForm" onsubmit="submitPost(event)">
-                <div class="notice-box-red" style="margin-bottom:14px; padding:12px 14px;">
-          <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap;">
+        <div class="notice-box-red" style="margin-bottom:14px; padding:13px 14px;">
+          <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; margin-bottom:10px;">
             <div>
-              <strong style="color:var(--gold);">🤖 AI 识图自动填表</strong>
-              <span id="aiAssistStatus" class="hint" style="display:inline; margin-left:6px;">上传图片后可自动识别并生成一级类型、细分分类、标题与文案</span>
+              <strong style="color:var(--gold);">📤 第一步：上方上传图片或视频 + 点击 AI 识别</strong>
+              <span id="aiAssistStatus" class="hint" style="display:inline; margin-left:6px;">上传图片后可点击「AI 识别」自动选择类型并生成文案</span>
             </div>
-            <button type="button" class="btn btn-red-card" style="padding:6px 11px; font-size:0.78rem;" onclick="runAiImageAutofill()">AI 重新识别</button>
+            <button type="button" id="aiRecognizeBtn" class="btn btn-red-gold" style="padding:7px 13px; font-size:0.82rem;" onclick="runAiImageAutofill()">🤖 AI 识别</button>
+          </div>
+          <div class="row-2" style="margin-bottom:0;">
+            <div class="form-group" style="margin-bottom:0;">
+              <label for="postImage">上传图片（选填，≤10MB，支持 AI 识别）</label>
+              <input id="postImage" class="form-control" type="file" accept="image/*" />
+            </div>
+            <div class="form-group" style="margin-bottom:0;">
+              <label for="postVideo">上传视频（选填，≤25MB）</label>
+              <input id="postVideo" class="form-control" type="file" accept="video/mp4,video/webm,video/quicktime" />
+            </div>
           </div>
         </div>
 
@@ -809,16 +819,6 @@
           <div class="form-group">
             <label for="postWhatsapp">WhatsApp 手机号（选填，不填也可提交）</label>
             <input id="postWhatsapp" class="form-control" type="text" placeholder="选填，可不填；含区号如：60123456789" />
-          </div>
-        </div>
-        <div class="row-2">
-          <div class="form-group">
-            <label for="postImage">上传图片（选填，≤10MB）</label>
-            <input id="postImage" class="form-control" type="file" accept="image/*" />
-          </div>
-          <div class="form-group">
-            <label for="postVideo">上传视频（选填，≤25MB）</label>
-            <input id="postVideo" class="form-control" type="file" accept="video/mp4,video/webm,video/quicktime" />
           </div>
         </div>
         <p class="hint">免费提交后进入后台审核队列，审核通过即可在首页公开展示，后期可联系客服申请置顶。</p>
