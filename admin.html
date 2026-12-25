@@ -297,9 +297,107 @@
       .post-item { padding: 13px; border-radius: 14px; }
       .post-item .btn { flex: 1 1 calc(50% - 6px); }
     }
+  
+    .modal-bg {
+      position: fixed; inset: 0; background: rgba(4, 5, 9, 0.82);
+      backdrop-filter: blur(6px); z-index: 80; display: none;
+      align-items: center; justify-content: center; padding: 14px;
+    }
+    .modal-bg.show { display: flex; }
+    .modal-card {
+      width: 100%; max-width: 560px; max-height: 88dvh; overflow-y: auto;
+      background: linear-gradient(160deg, rgba(24, 28, 40, 0.99), rgba(12, 14, 21, 0.99));
+      border: 1px solid var(--border-strong); border-radius: 18px; padding: 20px;
+      box-shadow: 0 24px 60px rgba(0,0,0,0.7);
+    }
+    .perm-checks { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 12px; font-size: 0.85rem; }
+    .perm-checks label { display: inline-flex; align-items: center; gap: 5px; cursor: pointer; color: var(--text); }
+    .role-pill { font-size: 0.74rem; padding: 2px 8px; border-radius: 999px; font-weight: 700; background: rgba(230, 190, 106, 0.16); color: var(--gold); border: 1px solid rgba(230, 190, 106, 0.35); }
+
   </style>
 </head>
 <body>
+
+  <!-- 编辑帖子弹窗 -->
+  <div id="editPostModal" class="modal-bg" onclick="if(event.target.id==='editPostModal') closeEditPostModal()">
+    <div class="modal-card">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+        <h2 style="font-size:1.08rem; color:var(--gold);">✏️ 编辑帖子内容</h2>
+        <button class="btn" onclick="closeEditPostModal()">✕</button>
+      </div>
+      <form onsubmit="submitEditPost(event)">
+        <input id="editPostId" type="hidden" />
+        <div class="grid-2">
+          <div>
+            <label style="font-size:0.8rem; color:var(--muted); display:block; margin-bottom:4px;">一级类型</label>
+            <select id="editRegionType" class="form-control" onchange="syncEditCategories()">
+              <option value="overseas">海外类型</option>
+              <option value="domestic">国内类型</option>
+              <option value="betting">博彩类型（大类）</option>
+            </select>
+          </div>
+          <div>
+            <label style="font-size:0.8rem; color:var(--muted); display:block; margin-bottom:4px;">细分分类</label>
+            <select id="editCategory" class="form-control"></select>
+          </div>
+        </div>
+        <label style="font-size:0.8rem; color:var(--muted); display:block; margin-bottom:4px;">标题</label>
+        <input id="editTitle" class="form-control" type="text" required maxlength="120" />
+        <label style="font-size:0.8rem; color:var(--muted); display:block; margin-bottom:4px;">文案详情</label>
+        <textarea id="editContent" class="form-control" rows="5" required maxlength="3000" style="resize:vertical;"></textarea>
+        <div class="grid-2">
+          <div>
+            <label style="font-size:0.8rem; color:var(--muted); display:block; margin-bottom:4px;">Telegram（无需 @）</label>
+            <input id="editTelegram" class="form-control" type="text" />
+          </div>
+          <div>
+            <label style="font-size:0.8rem; color:var(--muted); display:block; margin-bottom:4px;">WhatsApp</label>
+            <input id="editWhatsapp" class="form-control" type="text" />
+          </div>
+        </div>
+        <label style="font-size:0.8rem; color:var(--muted); display:block; margin-bottom:4px;">图片链接（可选）</label>
+        <input id="editImageUrl" class="form-control" type="url" placeholder="https://..." />
+        <div style="display:flex; gap:8px; justify-content:flex-end;">
+          <button type="button" class="btn" onclick="closeEditPostModal()">取消</button>
+          <button type="submit" class="btn btn-red-gold">保存修改</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 员工与子代理权限管理弹窗（主管理员专用） -->
+  <div id="staffModal" class="modal-bg" onclick="if(event.target.id==='staffModal') closeStaffModal()">
+    <div class="modal-card">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+        <h2 style="font-size:1.08rem; color:var(--gold);">👥 员工与子代理权限管理</h2>
+        <button class="btn" onclick="closeStaffModal()">✕</button>
+      </div>
+      <p style="font-size:0.8rem; color:var(--muted); margin-bottom:12px;">
+        先在 Supabase Auth 中创建员工邮箱账号，再在此配置其角色（审核员工 / 子代理）与操作权限。
+      </p>
+      <form onsubmit="saveStaffRole(event)">
+        <div class="grid-2">
+          <input id="staffEmail" class="form-control" type="email" required placeholder="员工登录邮箱（如 staff01@gmail.com）" />
+          <select id="staffRoleType" class="form-control">
+            <option value="sub_agent">子代理（Sub-Agent）</option>
+            <option value="reviewer">审核员工（Reviewer）</option>
+            <option value="ad_manager">广告专员（Ad Manager）</option>
+          </select>
+        </div>
+        <input id="staffNote" class="form-control" type="text" placeholder="备注（如：海外线子代理 / 夜班审核）" />
+        <div class="perm-checks">
+          <label><input id="permReview" type="checkbox" checked /> 审核帖子（通过/拒绝/删除）</label>
+          <label><input id="permEdit" type="checkbox" checked /> 编辑帖子</label>
+          <label><input id="permPin" type="checkbox" /> 置顶/推广标</label>
+          <label><input id="permAds" type="checkbox" /> 更改/管理广告</label>
+        </div>
+        <button type="submit" class="btn btn-red-gold" style="width:100%;">保存员工权限</button>
+      </form>
+      <h3 style="font-size:0.95rem; color:var(--gold); margin:14px 0 8px;">已配置员工 / 子代理列表</h3>
+      <div id="staffListBox">加载中...</div>
+    </div>
+  </div>
+
   <!-- 登录界面 -->
   <div id="loginSection" class="login-box">
     <div class="login-badge">🌙 大月亮 · 黑金管理中心</div>
@@ -319,7 +417,9 @@
         <h1>🌙 大月亮 · 审核 · 置顶与广告管理</h1>
         <span id="adminUserEmail" style="font-size:0.84rem; color:var(--muted);"></span>
       </div>
-      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+      <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+        <span id="roleBadge" class="role-pill">主管理员</span>
+        <button id="btnOpenStaffModal" class="btn btn-warn" style="display:none;" onclick="openStaffModal()">👥 员工与子代理</button>
         <a href="./index.html" class="btn">返回黑金前台</a>
         <button class="btn" onclick="refreshAllAdmin()">刷新数据</button>
         <button class="btn btn-bad" onclick="handleLogout()">退出登录</button>
@@ -376,15 +476,17 @@
     </div>
 
     <!-- 广告位管理区 -->
-    <div class="panel">
-      <h2 style="font-size:1.1rem; color:var(--gold); margin-bottom:12px;">📣 新增首页黑金横幅广告</h2>
-      <form onsubmit="createAd(event)" class="grid-2">
+    <div id="adsPanel" class="panel">
+      <h2 style="font-size:1.1rem; color:var(--gold); margin-bottom:12px;">📣 首页黑金横幅广告管理（新增 / 编辑 / 上下架）</h2>
+      <form id="adForm" onsubmit="saveAd(event)" class="grid-2">
+        <input id="adEditId" type="hidden" value="" />
         <input id="adLabel" class="form-control" type="text" value="置顶赞助" placeholder="角标文字（如：置顶赞助 / 广告招租）" required />
         <input id="adTitle" class="form-control" type="text" placeholder="广告文案标题（支持 USDT 核对/包月置顶说明）" required />
         <input id="adUrl" class="form-control" type="text" placeholder="跳转链接（如 https://t.me/... 或 #support）" required />
         <input id="adImg" class="form-control" type="url" placeholder="广告图片 URL（可选）" />
-        <div style="grid-column: 1 / -1;">
-          <button type="submit" class="btn btn-red-gold">+ 添加横幅广告</button>
+        <div style="grid-column: 1 / -1; display:flex; gap:8px; flex-wrap:wrap;">
+          <button id="adSubmitBtn" type="submit" class="btn btn-red-gold">+ 添加横幅广告</button>
+          <button id="adCancelEditBtn" type="button" class="btn" style="display:none;" onclick="cancelAdEdit()">取消编辑</button>
         </div>
       </form>
 
@@ -483,6 +585,55 @@
       document.getElementById('statAds').textContent = (ads || []).length;
     }
 
+    let adminPostsCache = [];
+    let adminAdsCache = [];
+    let currentPerm = {
+      isSuperAdmin: true,
+      roleName: '主管理员',
+      can_review: true,
+      can_edit: true,
+      can_pin: true,
+      can_ads: true
+    };
+
+    async function resolveUserPermissions(user) {
+      const email = (user.email || '').toLowerCase();
+      // 默认主管理员账号（可按需扩展）
+      const defaultSuperAdmins = ['acelow808@gmail.com'];
+      try {
+        const { data, error } = await sb
+          .from('staff_roles')
+          .select('*')
+          .eq('email', email)
+          .maybeSingle();
+        if (!error && data && data.is_active !== false) {
+          const isSuper = data.role === 'admin' || defaultSuperAdmins.includes(email);
+          currentPerm = {
+            isSuperAdmin: isSuper,
+            roleName: isSuper ? '主管理员' : (data.role === 'sub_agent' ? '子代理' : (data.role === 'ad_manager' ? '广告专员' : '审核员工')),
+            can_review: isSuper ? true : !!data.can_review,
+            can_edit: isSuper ? true : !!data.can_edit,
+            can_pin: isSuper ? true : !!data.can_pin,
+            can_ads: isSuper ? true : !!data.can_ads
+          };
+          return;
+        }
+      } catch (_) {}
+
+      if (defaultSuperAdmins.includes(email)) {
+        currentPerm = { isSuperAdmin: true, roleName: '主管理员', can_review: true, can_edit: true, can_pin: true, can_ads: true };
+      } else {
+        // 若未在 staff_roles 配置，默认按基础审核/编辑员工处理（不开放员工管理）
+        currentPerm = { isSuperAdmin: false, roleName: '子代理/员工', can_review: true, can_edit: true, can_pin: false, can_ads: false };
+      }
+    }
+
+    function applyPermissionsToUI() {
+      document.getElementById('roleBadge').textContent = currentPerm.roleName;
+      document.getElementById('btnOpenStaffModal').style.display = currentPerm.isSuperAdmin ? 'inline-flex' : 'none';
+      document.getElementById('adsPanel').style.display = currentPerm.can_ads ? 'block' : 'none';
+    }
+
     async function loadAdminPosts() {
       const box = document.getElementById('adminPostsList');
       const region = document.getElementById('filterRegion').value;
@@ -496,16 +647,17 @@
 
       const { data, error } = await q;
       if (error) {
-        box.innerHTML = `<p style="color:var(--bad);">读取失败：${esc(error.message)}（如刚启用新分类字段，请先在 Supabase 执行建字段 SQL）</p>`;
+        box.innerHTML = `<p style="color:var(--bad);">读取失败：${esc(error.message)}</p>`;
         return;
       }
 
-      if (!data || data.length === 0) {
+      adminPostsCache = data || [];
+      if (adminPostsCache.length === 0) {
         box.innerHTML = '<p style="color:var(--muted);">当前筛选条件下没有帖子。</p>';
         return;
       }
 
-      box.innerHTML = data.map(p => {
+      box.innerHTML = adminPostsCache.map(p => {
         const rText = regionLabel(p.region_type);
         const cText = p.region_type === 'betting' ? '博彩' : (p.category || '未分类');
         return `
@@ -525,25 +677,80 @@
               TG: ${p.telegram ? '@' + esc(p.telegram) : '无'} ｜ WA: ${p.whatsapp ? esc(p.whatsapp) : '无'} ｜
               置顶: ${p.is_pinned ? '是' : '否'} ｜ 推广标: ${p.is_ad ? '是' : '否'}
             </div>
-            ${(p.image_url || p.video_url) ? `
+            ${p.image_url ? `
               <div class="media-preview">
-                ${p.image_url ? `<img src="${esc(p.image_url)}" alt="图片" />` : ''}
-                ${p.video_url ? `<video src="${esc(p.video_url)}" controls preload="metadata"></video>` : ''}
+                <img src="${esc(p.image_url)}" alt="图片" />
               </div>
             ` : ''}
             <div style="display:flex; flex-wrap:wrap; gap:8px;">
-              <button class="btn btn-ok" onclick="setPostStatus('${p.id}', 'approved')">通过</button>
-              <button class="btn btn-warn" onclick="setPostStatus('${p.id}', 'rejected')">拒绝</button>
-              <button class="btn" onclick="togglePostFlag('${p.id}', 'is_pinned', ${!p.is_pinned})">${p.is_pinned ? '取消置顶' : '设为置顶'}</button>
-              <button class="btn" onclick="togglePostFlag('${p.id}', 'is_ad', ${!p.is_ad})">${p.is_ad ? '取消推广标' : '设为推广标'}</button>
-              <button class="btn btn-bad" onclick="deletePost('${p.id}')">删除</button>
+              ${currentPerm.can_review ? `<button class="btn btn-ok" onclick="setPostStatus('${p.id}', 'approved')">通过</button>` : ''}
+              ${currentPerm.can_review ? `<button class="btn btn-warn" onclick="setPostStatus('${p.id}', 'rejected')">拒绝</button>` : ''}
+              ${currentPerm.can_edit ? `<button class="btn" onclick="openEditPostModal('${p.id}')">✏️ 编辑</button>` : ''}
+              ${currentPerm.can_pin ? `<button class="btn" onclick="togglePostFlag('${p.id}', 'is_pinned', ${!p.is_pinned})">${p.is_pinned ? '取消置顶' : '设为置顶'}</button>` : ''}
+              ${currentPerm.can_pin ? `<button class="btn" onclick="togglePostFlag('${p.id}', 'is_ad', ${!p.is_ad})">${p.is_ad ? '取消推广标' : '设为推广标'}</button>` : ''}
+              ${currentPerm.can_review ? `<button class="btn btn-bad" onclick="deletePost('${p.id}')">删除</button>` : ''}
             </div>
           </div>
         `;
       }).join('');
     }
 
+    function syncEditCategories() {
+      const r = document.getElementById('editRegionType').value;
+      const sel = document.getElementById('editCategory');
+      if (r === 'overseas') {
+        sel.innerHTML = OVERSEAS_CATS.map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join('');
+      } else if (r === 'domestic') {
+        sel.innerHTML = DOMESTIC_CATS.map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join('');
+      } else {
+        sel.innerHTML = `<option value="博彩">博彩</option>`;
+      }
+    }
+
+    function openEditPostModal(id) {
+      if (!currentPerm.can_edit) return alert('当前账号无编辑帖子权限');
+      const post = adminPostsCache.find(x => String(x.id) === String(id));
+      if (!post) return;
+      document.getElementById('editPostId').value = post.id;
+      document.getElementById('editRegionType').value = post.region_type || 'overseas';
+      syncEditCategories();
+      if (post.category) document.getElementById('editCategory').value = post.category;
+      document.getElementById('editTitle').value = post.title || '';
+      document.getElementById('editContent').value = post.content || '';
+      document.getElementById('editTelegram').value = post.telegram || '';
+      document.getElementById('editWhatsapp').value = post.whatsapp || '';
+      document.getElementById('editImageUrl').value = post.image_url || '';
+      document.getElementById('editPostModal').classList.add('show');
+    }
+
+    function closeEditPostModal() {
+      document.getElementById('editPostModal').classList.remove('show');
+    }
+
+    async function submitEditPost(e) {
+      e.preventDefault();
+      if (!currentPerm.can_edit) return alert('当前账号无编辑帖子权限');
+      const id = document.getElementById('editPostId').value;
+      const region_type = document.getElementById('editRegionType').value;
+      const category = region_type === 'betting' ? '博彩' : document.getElementById('editCategory').value;
+      const title = document.getElementById('editTitle').value.trim();
+      const content = document.getElementById('editContent').value.trim();
+      const telegram = (document.getElementById('editTelegram').value || '').trim().replace(/^@/, '') || null;
+      const whatsapp = (document.getElementById('editWhatsapp').value || '').replace(/\D/g, '') || null;
+      const image_url = (document.getElementById('editImageUrl').value || '').trim() || null;
+
+      const { error } = await sb.from('posts').update({
+        region_type, category, title, content, telegram, whatsapp, image_url
+      }).eq('id', id);
+
+      if (error) return alert('保存失败：' + error.message);
+      closeEditPostModal();
+      loadAdminPosts();
+      loadStats();
+    }
+
     async function setPostStatus(id, status) {
+      if (!currentPerm.can_review) return alert('当前账号无审核权限');
       const { error } = await sb.from('posts').update({ status }).eq('id', id);
       if (error) return alert('操作失败：' + error.message);
       loadAdminPosts();
@@ -551,6 +758,7 @@
     }
 
     async function togglePostFlag(id, field, val) {
+      if (!currentPerm.can_pin) return alert('当前账号无置顶/推广权限');
       const { error } = await sb.from('posts').update({ [field]: val }).eq('id', id);
       if (error) return alert('操作失败：' + error.message);
       loadAdminPosts();
@@ -558,6 +766,7 @@
     }
 
     async function deletePost(id) {
+      if (!currentPerm.can_review) return alert('当前账号无删除权限');
       if (!confirm('确定彻底删除这条帖子吗？')) return;
       const { error } = await sb.from('posts').delete().eq('id', id);
       if (error) return alert('删除失败：' + error.message);
@@ -565,19 +774,49 @@
       loadStats();
     }
 
-    async function createAd(e) {
+    function startEditAd(id) {
+      if (!currentPerm.can_ads) return alert('当前账号无广告管理权限');
+      const ad = adminAdsCache.find(x => String(x.id) === String(id));
+      if (!ad) return;
+      document.getElementById('adEditId').value = ad.id;
+      document.getElementById('adLabel').value = ad.label || '置顶赞助';
+      document.getElementById('adTitle').value = ad.title || '';
+      document.getElementById('adUrl').value = ad.target_url || '';
+      document.getElementById('adImg').value = ad.image_url || '';
+      document.getElementById('adSubmitBtn').textContent = '💾 保存广告修改';
+      document.getElementById('adCancelEditBtn').style.display = 'inline-flex';
+      document.getElementById('adForm').scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+
+    function cancelAdEdit() {
+      document.getElementById('adEditId').value = '';
+      document.getElementById('adForm').reset();
+      document.getElementById('adLabel').value = '置顶赞助';
+      document.getElementById('adSubmitBtn').textContent = '+ 添加横幅广告';
+      document.getElementById('adCancelEditBtn').style.display = 'none';
+    }
+
+    async function saveAd(e) {
       e.preventDefault();
+      if (!currentPerm.can_ads) return alert('当前账号无广告管理权限');
+      const editId = document.getElementById('adEditId').value;
       const label = document.getElementById('adLabel').value.trim();
       const title = document.getElementById('adTitle').value.trim();
       const target_url = document.getElementById('adUrl').value.trim();
       const image_url = document.getElementById('adImg').value.trim() || null;
 
-      const { error } = await sb.from('ads').insert([{
-        label, title, target_url, image_url, placement: 'banner', is_active: true
-      }]);
-      if (error) return alert('添加广告失败：' + error.message);
-      e.target.reset();
-      document.getElementById('adLabel').value = '置顶赞助';
+      if (editId) {
+        const { error } = await sb.from('ads').update({ label, title, target_url, image_url }).eq('id', editId);
+        if (error) return alert('更新广告失败：' + error.message);
+        cancelAdEdit();
+      } else {
+        const { error } = await sb.from('ads').insert([{
+          label, title, target_url, image_url, placement: 'banner', is_active: true
+        }]);
+        if (error) return alert('添加广告失败：' + error.message);
+        e.target.reset();
+        document.getElementById('adLabel').value = '置顶赞助';
+      }
       loadAdminAds();
       loadStats();
     }
@@ -589,32 +828,36 @@
         box.innerHTML = `<p style="color:var(--bad);">读取广告失败：${esc(error.message)}</p>`;
         return;
       }
-      if (!data || data.length === 0) {
+      adminAdsCache = data || [];
+      if (adminAdsCache.length === 0) {
         box.innerHTML = '<p style="color:var(--muted);">暂无广告数据。</p>';
         return;
       }
-      box.innerHTML = data.map(ad => `
+      box.innerHTML = adminAdsCache.map(ad => `
         <div class="ad-row-card">
           <div>
             <span class="tag ${ad.is_active ? 'tag-approved' : 'tag-rejected'}">${ad.is_active ? '投放中' : '已下架'}</span>
             <strong style="margin-left:6px; color:var(--gold);">[${esc(ad.label)}] ${esc(ad.title)}</strong>
             <div style="font-size:0.78rem; color:var(--muted); margin-top:3px;">链接：${esc(ad.target_url)}</div>
           </div>
-          <div style="display:flex; gap:6px;">
-            <button class="btn" onclick="toggleAd('${ad.id}', ${!ad.is_active})">${ad.is_active ? '下架' : '启用'}</button>
-            <button class="btn btn-bad" onclick="deleteAd('${ad.id}')">删除</button>
+          <div style="display:flex; gap:6px; flex-wrap:wrap;">
+            ${currentPerm.can_ads ? `<button class="btn" onclick="startEditAd('${ad.id}')">✏️ 编辑</button>` : ''}
+            ${currentPerm.can_ads ? `<button class="btn" onclick="toggleAd('${ad.id}', ${!ad.is_active})">${ad.is_active ? '下架' : '启用'}</button>` : ''}
+            ${currentPerm.can_ads ? `<button class="btn btn-bad" onclick="deleteAd('${ad.id}')">删除</button>` : ''}
           </div>
         </div>
       `).join('');
     }
 
     async function toggleAd(id, is_active) {
+      if (!currentPerm.can_ads) return alert('当前账号无广告管理权限');
       const { error } = await sb.from('ads').update({ is_active }).eq('id', id);
       if (error) return alert('更新失败：' + error.message);
       loadAdminAds();
     }
 
     async function deleteAd(id) {
+      if (!currentPerm.can_ads) return alert('当前账号无广告管理权限');
       if (!confirm('确定删除该广告？')) return;
       const { error } = await sb.from('ads').delete().eq('id', id);
       if (error) return alert('删除失败：' + error.message);
@@ -622,18 +865,95 @@
       loadStats();
     }
 
+    function openStaffModal() {
+      if (!currentPerm.isSuperAdmin) return alert('仅主管理员可管理员工与子代理权限');
+      document.getElementById('staffModal').classList.add('show');
+      loadStaffRoles();
+    }
+
+    function closeStaffModal() {
+      document.getElementById('staffModal').classList.remove('show');
+    }
+
+    async function loadStaffRoles() {
+      const box = document.getElementById('staffListBox');
+      box.innerHTML = '加载中...';
+      const { data, error } = await sb.from('staff_roles').select('*').order('created_at', { ascending: false });
+      if (error) {
+        box.innerHTML = `<p style="color:var(--warn); font-size:0.8rem;">未检测到 staff_roles 表或无权限：${esc(error.message)}<br/>请在 Supabase SQL Editor 执行建表语句后刷新。</p>`;
+        return;
+      }
+      if (!data || data.length === 0) {
+        box.innerHTML = '<p style="color:var(--muted); font-size:0.82rem;">暂未配置员工/子代理。</p>';
+        return;
+      }
+      box.innerHTML = data.map(item => `
+        <div class="ad-row-card" style="padding:10px 12px;">
+          <div style="font-size:0.82rem;">
+            <strong>${esc(item.email)}</strong>
+            <span class="role-pill" style="margin-left:6px;">${esc(item.role || 'sub_agent')}</span>
+            <span class="tag ${item.is_active !== false ? 'tag-approved' : 'tag-rejected'}" style="margin-left:4px;">${item.is_active !== false ? '启用' : '停用'}</span>
+            <div style="color:var(--muted); font-size:0.75rem; margin-top:3px;">
+              审核:${item.can_review ? '✓' : '✕'} ｜ 编辑:${item.can_edit ? '✓' : '✕'} ｜ 置顶:${item.can_pin ? '✓' : '✕'} ｜ 广告:${item.can_ads ? '✓' : '✕'}
+              ${item.note ? ' ｜ 备注:' + esc(item.note) : ''}
+            </div>
+          </div>
+          <div style="display:flex; gap:6px;">
+            <button class="btn" style="padding:5px 9px; font-size:0.76rem;" onclick="toggleStaffActive('${esc(item.email)}', ${item.is_active === false})">${item.is_active === false ? '启用' : '停用'}</button>
+            <button class="btn btn-bad" style="padding:5px 9px; font-size:0.76rem;" onclick="deleteStaffRole('${esc(item.email)}')">移除</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    async function saveStaffRole(e) {
+      e.preventDefault();
+      if (!currentPerm.isSuperAdmin) return alert('仅主管理员可操作');
+      const email = document.getElementById('staffEmail').value.trim().toLowerCase();
+      const role = document.getElementById('staffRoleType').value;
+      const note = document.getElementById('staffNote').value.trim();
+      const can_review = document.getElementById('permReview').checked;
+      const can_edit = document.getElementById('permEdit').checked;
+      const can_pin = document.getElementById('permPin').checked;
+      const can_ads = document.getElementById('permAds').checked;
+
+      const { error } = await sb.from('staff_roles').upsert([{
+        email, role, note, can_review, can_edit, can_pin, can_ads, is_active: true
+      }], { onConflict: 'email' });
+
+      if (error) return alert('保存员工权限失败：' + error.message);
+      document.getElementById('staffEmail').value = '';
+      document.getElementById('staffNote').value = '';
+      loadStaffRoles();
+    }
+
+    async function toggleStaffActive(email, nextActive) {
+      const { error } = await sb.from('staff_roles').update({ is_active: nextActive }).eq('email', email);
+      if (error) return alert('操作失败：' + error.message);
+      loadStaffRoles();
+    }
+
+    async function deleteStaffRole(email) {
+      if (!confirm(`确定移除员工 ${email} 的权限配置吗？`)) return;
+      const { error } = await sb.from('staff_roles').delete().eq('email', email);
+      if (error) return alert('移除失败：' + error.message);
+      loadStaffRoles();
+    }
+
     function refreshAllAdmin() {
       loadStats();
       loadAdminPosts();
-      loadAdminAds();
+      if (currentPerm.can_ads) loadAdminAds();
     }
 
     async function initDashboard() {
       const { data: { user } } = await sb.auth.getUser();
       if (!user) return;
+      await resolveUserPermissions(user);
       document.getElementById('loginSection').style.display = 'none';
       document.getElementById('adminSection').style.display = 'block';
-      document.getElementById('adminUserEmail').textContent = '已登录：' + user.email;
+      document.getElementById('adminUserEmail').textContent = `已登录：${user.email}（${currentPerm.roleName}）`;
+      applyPermissionsToUI();
       refreshAllAdmin();
     }
 
