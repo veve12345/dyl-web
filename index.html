@@ -163,38 +163,72 @@
     .btn-poster { background: rgba(230, 190, 106, 0.14); color: var(--gold); border: 1px solid var(--border-gold); }
 
     .stack-gap {
-      margin-top: 8px;
+      margin-top: 6px;
       display: grid;
-      gap: 8px;
+      gap: 6px;
       width: 100%;
     }
 
-    .ad-banner {
+    .ad-dual-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 6px;
+      width: 100%;
+    }
+
+    .ad-slot-card {
       display: flex;
-      align-items: center;
+      flex-direction: column;
       justify-content: space-between;
-      gap: 8px;
-      padding: 8px 10px;
-      border-radius: 12px;
-      background: linear-gradient(110deg, rgba(26, 31, 44, 0.95), rgba(15, 18, 26, 0.97));
+      gap: 4px;
+      padding: 7px 8px;
+      border-radius: 11px;
+      background: linear-gradient(135deg, rgba(27, 32, 46, 0.96), rgba(14, 17, 25, 0.98));
       border: 1px solid var(--border-gold);
       color: var(--text);
       text-decoration: none;
+      min-width: 0;
+      overflow: hidden;
+    }
+
+    .ad-slot-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 4px;
       width: 100%;
     }
 
-    .ad-banner img {
-      height: 32px;
-      width: auto;
-      max-width: 72px;
+    .ad-slot-thumb {
+      width: 100%;
+      height: 54px;
       object-fit: cover;
-      border-radius: 6px;
-      flex-shrink: 0;
+      border-radius: 7px;
+      display: block;
+      background: #090b10;
+    }
+
+    .ad-slot-title {
+      font-size: 0.74rem;
+      font-weight: 700;
+      color: var(--text);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      width: 100%;
+    }
+
+    .ad-slot-sub {
+      font-size: 0.66rem;
+      color: var(--gold);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
 
     .ad-tag {
-      font-size: 0.68rem;
-      padding: 2px 6px;
+      font-size: 0.64rem;
+      padding: 1px 5px;
       border-radius: 999px;
       background: linear-gradient(135deg, #f3d288, #d4a243);
       color: #12100b;
@@ -205,8 +239,8 @@
     .card-panel {
       background: linear-gradient(150deg, rgba(22, 26, 37, 0.96), rgba(13, 15, 22, 0.98));
       border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 11px;
+      border-radius: 12px;
+      padding: 8px 10px;
       width: 100%;
       max-width: 100%;
     }
@@ -216,28 +250,28 @@
     }
 
     .panel-title {
-      font-size: 0.86rem;
+      font-size: 0.8rem;
       font-weight: 800;
       color: var(--gold);
-      margin-bottom: 4px;
+      margin-bottom: 3px;
     }
 
     .panel-desc {
-      font-size: 0.78rem;
+      font-size: 0.72rem;
       color: var(--muted);
       overflow-wrap: anywhere;
       word-break: break-word;
     }
 
-    /* 长地址自动折行，绝不撑宽 */
+    /* 紧凑单行地址框 */
     .addr-box {
-      margin-top: 6px;
-      padding: 7px 8px;
-      border-radius: 8px;
+      margin-top: 4px;
+      padding: 5px 7px;
+      border-radius: 7px;
       background: rgba(0, 0, 0, 0.45);
       border: 1px solid rgba(230, 190, 106, 0.14);
       font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-      font-size: 0.72rem;
+      font-size: 0.68rem;
       color: #fff3c4;
       overflow-wrap: anywhere;
       word-break: break-all;
@@ -246,22 +280,19 @@
     }
 
     .two-col-btns {
-      margin-top: 8px;
+      margin-top: 6px;
       display: grid;
       grid-template-columns: 1fr 1fr;
       gap: 6px;
       width: 100%;
     }
 
-    .hero-h1 {
-      font-size: 1.04rem;
-      font-weight: 800;
-      color: var(--gold);
-      margin-bottom: 3px;
+    .two-col-btns .btn {
+      padding: 5px 7px;
+      font-size: 0.72rem;
     }
 
-    .tg-bar {
-      margin-top: 8px;
+    .hero-compact-row {
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -269,14 +300,23 @@
       width: 100%;
     }
 
+    .hero-h1 {
+      font-size: 0.88rem;
+      font-weight: 800;
+      color: var(--gold);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
     .tg-pill {
-      flex: 1 1 auto;
-      min-width: 0;
-      padding: 6px 9px;
+      flex: 0 1 auto;
+      max-width: 56%;
+      padding: 4px 8px;
       border-radius: 999px;
       background: rgba(76, 130, 195, 0.15);
       border: 1px solid var(--border-gold);
-      font-size: 0.72rem;
+      font-size: 0.68rem;
       font-weight: 700;
       color: #ffe7a8;
       white-space: nowrap;
@@ -677,29 +717,29 @@
 
   <main class="container">
     <div class="stack-gap">
-      <div id="adBannerList"></div>
+      <div id="adBannerList" class="ad-dual-grid"></div>
+
+      <section class="card-panel">
+        <div class="hero-compact-row">
+          <h1 class="hero-h1">大月亮广场</h1>
+          <div style="display:flex; align-items:center; gap:5px; min-width:0; flex-shrink:1;">
+            <span id="tgStatusBadge" class="tg-pill">⚡ 未连 TG</span>
+            <button class="btn btn-tg" style="padding:4px 7px; font-size:0.7rem;" onclick="connectTelegramOneClick()">连 TG</button>
+          </div>
+        </div>
+      </section>
 
       <div class="card-panel gold-panel">
-        <div class="panel-title">💎 USDT 入款通知 · 免费入驻 / 置顶核对</div>
-        <div class="panel-desc">网络：<strong id="usdtChainText" style="color:#fff;">TRC20</strong></div>
-        <span id="usdtAddrText" class="addr-box">TYourUSDTAddressHerePleaseReplace</span>
-        <div class="panel-desc" id="usdtNoteText" style="margin-top:6px;">
-          转账后保存 TxID 或截图联系客服核对，确认后开通置顶/推广位。
+        <div style="display:flex; align-items:center; justify-content:space-between; gap:6px;">
+          <span class="panel-title" style="margin-bottom:0;">💎 USDT 收款（<strong id="usdtChainText" style="color:#fff;">TRC20</strong>）</span>
+          <span class="panel-desc" id="usdtNoteText">转后联系客服核对</span>
         </div>
+        <span id="usdtAddrText" class="addr-box">TYourUSDTAddressHerePleaseReplace</span>
         <div class="two-col-btns">
           <button class="btn btn-dark" onclick="copyUsdtAddress()">复制地址</button>
           <button class="btn btn-gold" onclick="openSupportModal()">联系客服</button>
         </div>
       </div>
-
-      <section class="card-panel">
-        <h1 class="hero-h1">大月亮黑金广告与圈层广场</h1>
-        <p class="panel-desc">免费入驻发帖 → 后台审核上线 → 后期按需申请置顶广告。</p>
-        <div class="tg-bar">
-          <div id="tgStatusBadge" class="tg-pill">⚡ 一键连接 TG 准备就绪</div>
-          <button class="btn btn-tg" onclick="connectTelegramOneClick()">连 TG</button>
-        </div>
-      </section>
 
       <section id="categorySection" class="card-panel">
         <div class="search-row">
@@ -1247,6 +1287,35 @@
       closeModal('welcomeModal');
     }
 
+    function renderAdCard(ad, slotNum) {
+      if (!ad) {
+        return `
+          <a class="ad-slot-card" href="javascript:void(0)" onclick="openSupportModal()">
+            <div class="ad-slot-top">
+              <span class="ad-tag">黄金位 ${slotNum}</span>
+              <span class="ad-slot-sub">招租中 →</span>
+            </div>
+            <div class="ad-slot-title">双排广告位虚位以待</div>
+            <div class="panel-desc" style="font-size:0.66rem;">联系客服开通展示</div>
+          </a>
+        `;
+      }
+      const isSupport = ad.target_url === '#support';
+      const hrefAttr = isSupport
+        ? 'href="javascript:void(0)" onclick="openSupportModal()"'
+        : `href="${escapeHtml(ad.target_url)}" target="_blank" rel="noopener"`;
+      return `
+        <a class="ad-slot-card" ${hrefAttr}>
+          <div class="ad-slot-top">
+            <span class="ad-tag">${escapeHtml(ad.label || '推广')}</span>
+            <span class="ad-slot-sub">点击查看 →</span>
+          </div>
+          ${ad.image_url ? `<img class="ad-slot-thumb" src="${escapeHtml(ad.image_url)}" crossorigin="anonymous" alt="广告图" />` : ''}
+          <div class="ad-slot-title">${escapeHtml(ad.title || '合作推广')}</div>
+        </a>
+      `;
+    }
+
     async function loadAds() {
       const wrap = document.getElementById('adBannerList');
       try {
@@ -1257,26 +1326,12 @@
           .eq('placement', 'banner')
           .order('created_at', { ascending: false });
 
-        if (error || !data || data.length === 0) {
-          wrap.innerHTML = '';
-          return;
-        }
-
-        wrap.innerHTML = data.map(ad => {
-          const isSupport = ad.target_url === '#support';
-          const hrefAttr = isSupport ? 'href="javascript:void(0)" onclick="openSupportModal()"' : `href="${escapeHtml(ad.target_url)}" target="_blank" rel="noopener"`;
-          return `
-            <a class="ad-banner" ${hrefAttr}>
-              <div style="display:flex; align-items:center; gap:6px; min-width:0; flex:1;">
-                <span class="ad-tag">${escapeHtml(ad.label || '广告')}</span>
-                <span style="font-weight:700; font-size:0.78rem; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${escapeHtml(ad.title)}</span>
-              </div>
-              ${ad.image_url ? `<img src="${escapeHtml(ad.image_url)}" crossorigin="anonymous" alt="广告图" />` : '<span style="color:var(--gold); font-size:0.74rem; font-weight:700; flex-shrink:0;">详情 →</span>'}
-            </a>
-          `;
-        }).join('');
+        const list = (!error && Array.isArray(data)) ? data : [];
+        const slotsToRender = list.length >= 2 ? list : [list[0] || null, list[1] || null];
+        wrap.innerHTML = slotsToRender.map((item, idx) => renderAdCard(item, idx + 1)).join('');
       } catch (err) {
         console.error(err);
+        wrap.innerHTML = renderAdCard(null, 1) + renderAdCard(null, 2);
       }
     }
 
