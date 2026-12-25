@@ -3,26 +3,26 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>大月亮 — 审核与广告管理后台（红色旗舰版）</title>
+  <title>大月亮 — 审核与广告管理后台（黑金旗舰版）</title>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
     :root {
-      --bg: #140507;
-      --bg-deep: #0c0204;
-      --card: #24090d;
-      --card-2: #320d13;
-      --card-3: #3e1118;
-      --text: #fff5f6;
-      --muted: #e0aeb4;
-      --crimson: #ff2e4c;
-      --crimson-dark: #b9132b;
-      --crimson-glow: rgba(255, 46, 76, 0.36);
-      --gold: #ffd479;
+      --bg: #0a0b0f;
+      --bg-deep: #050608;
+      --card: #141720;
+      --card-2: #1b1f2b;
+      --card-3: #222736;
+      --text: #f7f4eb;
+      --muted: #b6b1a3;
+      --crimson: #c83e4d;
+      --crimson-dark: #3b6ea5;
+      --crimson-glow: rgba(230, 190, 106, 0.24);
+      --gold: #e6be6a;
       --ok: #38d97c;
-      --warn: #ffd15c;
-      --bad: #ff5c77;
-      --border: rgba(255, 130, 145, 0.22);
-      --border-strong: rgba(255, 212, 121, 0.36);
+      --warn: #e5a93c;
+      --bad: #e05a6a;
+      --border: rgba(230, 190, 106, 0.16);
+      --border-strong: rgba(230, 190, 106, 0.38);
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
@@ -30,9 +30,9 @@
     body {
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Microsoft YaHei", sans-serif;
       background:
-        radial-gradient(circle at 85% 6%, rgba(255, 46, 76, 0.22), transparent 36%),
-        radial-gradient(circle at 12% 18%, rgba(255, 212, 121, 0.12), transparent 38%),
-        linear-gradient(180deg, #170508 0%, var(--bg) 55%, var(--bg-deep) 100%);
+        radial-gradient(circle at 86% 6%, rgba(76, 130, 195, 0.14), transparent 38%),
+        radial-gradient(circle at 14% 16%, rgba(230, 190, 106, 0.13), transparent 42%),
+        linear-gradient(180deg, #0e1017 0%, var(--bg) 55%, var(--bg-deep) 100%);
       color: var(--text);
       min-height: 100vh;
       padding: 20px 14px 80px;
@@ -45,7 +45,7 @@
     .login-box {
       max-width: 430px;
       margin: 64px auto;
-      background: linear-gradient(155deg, rgba(64, 14, 22, 0.94), rgba(29, 6, 10, 0.96));
+      background: linear-gradient(155deg, rgba(24, 28, 40, 0.96), rgba(12, 14, 21, 0.98));
       border: 1px solid var(--border-strong);
       border-radius: 20px;
       padding: 30px 26px;
@@ -86,7 +86,7 @@
       align-items: center;
       justify-content: space-between;
       gap: 14px;
-      background: linear-gradient(135deg, rgba(95, 16, 28, 0.92), rgba(38, 8, 13, 0.95));
+      background: linear-gradient(135deg, rgba(26, 31, 44, 0.95), rgba(14, 17, 25, 0.98));
       border: 1px solid var(--border-strong);
       border-radius: 18px;
       padding: 18px 22px;
@@ -109,7 +109,7 @@
     }
 
     .stat-card {
-      background: linear-gradient(145deg, rgba(78, 14, 24, 0.88), rgba(32, 7, 11, 0.94));
+      background: linear-gradient(145deg, rgba(24, 29, 41, 0.92), rgba(13, 15, 22, 0.97));
       border: 1px solid var(--border);
       border-radius: 16px;
       padding: 15px 16px;
@@ -118,7 +118,7 @@
 
     .stat-label { font-size: 0.78rem; color: var(--muted); margin-bottom: 6px; }
     .stat-val { font-size: 1.45rem; font-weight: 800; color: var(--gold); }
-    .stat-sub { font-size: 0.74rem; color: #ff9aa8; margin-top: 2px; }
+    .stat-sub { font-size: 0.74rem; color: #8bb8eb; margin-top: 2px; }
 
     .tabs {
       display: flex;
@@ -153,7 +153,7 @@
       font-weight: 700;
       cursor: pointer;
       color: var(--text);
-      background: rgba(255, 70, 96, 0.16);
+      background: rgba(230, 190, 106, 0.12);
       border: 1px solid rgba(255, 130, 145, 0.24);
       text-decoration: none;
       display: inline-flex;
@@ -167,8 +167,8 @@
     .btn:active { transform: scale(0.97); }
 
     .btn-red-gold {
-      background: linear-gradient(135deg, #ff3352, #ff9d3b);
-      color: #1b0508;
+      background: linear-gradient(135deg, #f3d288, #d4a243);
+      color: #12100b;
       border: none;
       box-shadow: 0 6px 18px rgba(255, 51, 82, 0.32);
     }
@@ -192,7 +192,7 @@
     }
 
     .btn-active {
-      background: linear-gradient(135deg, #e01e3c, #ff4765);
+      background: linear-gradient(135deg, #e6be6a, #c89636);
       color: #fff;
       border-color: rgba(255, 212, 121, 0.55);
       box-shadow: 0 4px 14px rgba(255, 46, 76, 0.35);
@@ -217,7 +217,7 @@
 
     /* 红色主卡片面板 */
     .panel {
-      background: linear-gradient(160deg, rgba(46, 10, 16, 0.92), rgba(24, 5, 8, 0.96));
+      background: linear-gradient(160deg, rgba(22, 26, 37, 0.95), rgba(12, 14, 21, 0.98));
       border: 1px solid var(--border);
       border-radius: 18px;
       padding: 20px;
@@ -227,7 +227,7 @@
 
     .post-item {
       border: 1px solid var(--border);
-      background: linear-gradient(140deg, rgba(66, 14, 23, 0.88), rgba(38, 8, 13, 0.94));
+      background: linear-gradient(140deg, rgba(25, 30, 43, 0.92), rgba(14, 17, 24, 0.97));
       border-radius: 15px;
       padding: 16px;
       margin-bottom: 12px;
@@ -280,7 +280,7 @@
       border: 1px solid var(--border);
       border-radius: 13px;
       margin-bottom: 10px;
-      background: linear-gradient(135deg, rgba(64, 14, 22, 0.88), rgba(36, 8, 13, 0.94));
+      background: linear-gradient(135deg, rgba(25, 30, 43, 0.92), rgba(14, 17, 24, 0.97));
       display: flex;
       flex-wrap: wrap;
       align-items: center;
@@ -302,7 +302,7 @@
 <body>
   <!-- 登录界面 -->
   <div id="loginSection" class="login-box">
-    <div class="login-badge">🔴 大月亮 · 红色管理中心</div>
+    <div class="login-badge">🌙 大月亮 · 黑金管理中心</div>
     <h1>大月亮 · 管理后台</h1>
     <p>请使用 Supabase 管理员邮箱与密码登录，审核免费入驻帖子、配置置顶广告与 USDT 入款指引。</p>
     <form onsubmit="handleLogin(event)">
@@ -316,11 +316,11 @@
   <div id="adminSection" class="wrap" style="display:none;">
     <div class="topbar">
       <div>
-        <h1>🔴 大月亮 · 审核 · 置顶与广告管理</h1>
+        <h1>🌙 大月亮 · 审核 · 置顶与广告管理</h1>
         <span id="adminUserEmail" style="font-size:0.84rem; color:var(--muted);"></span>
       </div>
       <div style="display:flex; gap:8px; flex-wrap:wrap;">
-        <a href="./index.html" class="btn">返回红色前台</a>
+        <a href="./index.html" class="btn">返回黑金前台</a>
         <button class="btn" onclick="refreshAllAdmin()">刷新数据</button>
         <button class="btn btn-bad" onclick="handleLogout()">退出登录</button>
       </div>
@@ -377,7 +377,7 @@
 
     <!-- 广告位管理区 -->
     <div class="panel">
-      <h2 style="font-size:1.1rem; color:var(--gold); margin-bottom:12px;">📣 新增首页红色横幅广告</h2>
+      <h2 style="font-size:1.1rem; color:var(--gold); margin-bottom:12px;">📣 新增首页黑金横幅广告</h2>
       <form onsubmit="createAd(event)" class="grid-2">
         <input id="adLabel" class="form-control" type="text" value="置顶赞助" placeholder="角标文字（如：置顶赞助 / 广告招租）" required />
         <input id="adTitle" class="form-control" type="text" placeholder="广告文案标题（支持 USDT 核对/包月置顶说明）" required />
