@@ -415,125 +415,180 @@
       font-weight: 800;
     }
 
-    /* 帖子单列流，彻底避免多列挤压 */
+    /* Grab 风格双排卡片流 */
     .feed-grid {
       display: grid;
-      grid-template-columns: 1fr;
-      gap: 10px;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
       margin-top: 10px;
       width: 100%;
     }
 
     .post-card {
-      background: linear-gradient(160deg, rgba(22, 26, 37, 0.96), rgba(13, 15, 22, 0.99));
+      background: linear-gradient(165deg, rgba(24, 28, 40, 0.98), rgba(12, 14, 21, 0.99));
       border: 1px solid var(--border);
       border-radius: 12px;
       overflow: hidden;
       display: flex;
       flex-direction: column;
+      justify-content: space-between;
       width: 100%;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.28);
     }
 
     .post-card.pinned {
       border-color: var(--gold);
     }
 
-    .post-compact-head {
-      display: flex;
-      align-items: flex-start;
-      gap: 9px;
-      padding: 9px 10px;
+    .grab-cover {
+      position: relative;
       width: 100%;
-    }
-
-    .post-thumb-box {
-      width: 56px;
-      height: 56px;
-      border-radius: 8px;
-      overflow: hidden;
+      aspect-ratio: 4 / 3;
       background: #090b10;
-      border: 1px solid var(--border);
-      flex-shrink: 0;
+      overflow: hidden;
+      cursor: pointer;
       display: flex;
       align-items: center;
       justify-content: center;
-      font-size: 0.7rem;
-      color: var(--gold);
-      font-weight: 700;
     }
 
-    .post-thumb-box img,
-    .post-thumb-box video {
+    .grab-cover img {
       width: 100%;
       height: 100%;
       object-fit: cover;
       display: block;
     }
 
-    .post-main-col {
-      flex: 1 1 auto;
-      min-width: 0;
+    .grab-cover-placeholder {
+      width: 100%;
+      height: 100%;
+      background: radial-gradient(circle at 75% 25%, rgba(230, 190, 106, 0.22), rgba(14, 17, 25, 0.96) 70%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      color: var(--gold);
+      font-weight: 800;
+      font-size: 0.86rem;
+    }
+
+    .grab-promo-pill {
+      position: absolute;
+      left: 6px;
+      bottom: 6px;
+      max-width: calc(100% - 12px);
+      padding: 2px 7px;
+      border-radius: 6px;
+      background: linear-gradient(135deg, #f3d288, #d4a243);
+      color: #12100b;
+      font-size: 0.64rem;
+      font-weight: 800;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .grab-top-badge {
+      position: absolute;
+      left: 6px;
+      top: 6px;
+      padding: 2px 6px;
+      border-radius: 6px;
+      background: rgba(10, 12, 18, 0.84);
+      border: 1px solid var(--border-gold);
+      color: var(--gold);
+      font-size: 0.62rem;
+      font-weight: 800;
+    }
+
+    .grab-body {
+      padding: 7px 8px 6px;
       display: flex;
       flex-direction: column;
       gap: 4px;
+      flex: 1 1 auto;
     }
 
     .badges {
       display: flex;
       align-items: center;
       flex-wrap: wrap;
-      gap: 4px;
+      gap: 3px;
     }
 
     .badge {
-      font-size: 0.64rem;
+      font-size: 0.6rem;
       padding: 1px 5px;
       border-radius: 5px;
       font-weight: 700;
+      max-width: 100%;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
 
     .badge-pin { background: rgba(255, 212, 121, 0.22); color: var(--gold); }
-    .badge-ad { background: rgba(200, 62, 77, 0.2); color: #f29ca6; }
+    .badge-ad { background: rgba(200, 62, 77, 0.24); color: #ff9fa9; }
     .badge-cat { background: rgba(255, 255, 255, 0.09); color: #ffe6c2; }
     .badge-time { background: rgba(255, 255, 255, 0.06); color: var(--muted); font-weight: 500; }
 
     .post-title {
-      font-size: 0.86rem;
+      font-size: 0.8rem;
       font-weight: 800;
       color: var(--text);
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      cursor: pointer;
-    }
-
-    .post-summary {
-      font-size: 0.72rem;
-      line-height: 1.35;
-      max-height: 2.7em;
-      color: var(--muted);
+      line-height: 1.3;
       display: -webkit-box;
       -webkit-line-clamp: 2;
       -webkit-box-orient: vertical;
       overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: normal;
       overflow-wrap: anywhere;
       word-break: break-word;
       cursor: pointer;
     }
 
+    .post-summary {
+      font-size: 0.68rem;
+      line-height: 1.32;
+      color: var(--muted);
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+      overflow-wrap: anywhere;
+      word-break: break-word;
+      cursor: pointer;
+    }
+
+    .grab-meta-row {
+      margin-top: auto;
+      padding-top: 4px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 4px;
+      font-size: 0.64rem;
+      color: #ffd479;
+      font-weight: 700;
+    }
+
+    .grab-meta-sub {
+      color: var(--muted);
+      font-weight: 500;
+      white-space: nowrap;
+    }
+
     .post-actions {
       display: flex;
       align-items: center;
-      gap: 5px;
-      padding: 6px 10px 8px;
-      border-top: 1px solid rgba(230, 190, 106, 0.09);
+      gap: 4px;
+      padding: 5px 8px 7px;
+      border-top: 1px solid rgba(230, 190, 106, 0.1);
     }
 
     .post-actions .btn {
-      padding: 5px 7px;
-      font-size: 0.7rem;
+      padding: 4px 5px;
+      font-size: 0.66rem;
       flex: 1 1 0;
     }
 
@@ -737,7 +792,7 @@
     @media (min-width: 640px) {
       .container { padding: 0 14px; }
       .row-2 { grid-template-columns: 1fr 1fr; }
-      .feed-grid { grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); }
+      .feed-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
     }
   </style>
 </head>
@@ -878,23 +933,16 @@
       </div>
       <form id="postForm" onsubmit="submitPost(event)">
         <div class="notice-box" style="padding:9px;">
-          <div class="row-2">
-            <div class="form-group" style="margin-bottom:0;">
-              <label for="postImage">上传图片（≤10MB）</label>
-              <input id="postImage" class="form-control" type="file" accept="image/*" onchange="previewSelectedMedia()" />
-            </div>
-            <div class="form-group" style="margin-bottom:0;">
-              <label for="postVideo">上传视频（≤25MB）</label>
-              <input id="postVideo" class="form-control" type="file" accept="video/mp4,video/webm,video/quicktime" onchange="previewSelectedMedia()" />
-            </div>
+          <div class="form-group" style="margin-bottom:0;">
+            <label for="postImage">上传图片（≤10MB）</label>
+            <input id="postImage" class="form-control" type="file" accept="image/*" onchange="previewSelectedMedia()" />
           </div>
           <div id="uploadPreviewBox" style="display:none; margin-top:8px;">
             <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:4px;">
-              <span style="font-size:0.74rem; color:var(--gold); font-weight:700;">素材预览</span>
+              <span style="font-size:0.74rem; color:var(--gold); font-weight:700;">图片预览</span>
               <button type="button" class="btn btn-dark" style="padding:3px 8px; font-size:0.7rem;" onclick="clearSelectedMedia()">清除</button>
             </div>
             <img id="uploadImagePreview" src="" alt="图片预览" style="display:none; max-height:170px; width:100%; object-fit:contain; border-radius:8px; background:#090b10; cursor:zoom-in;" onclick="openLightbox(this.src)" />
-            <video id="uploadVideoPreview" src="" controls playsinline style="display:none; max-height:170px; width:100%; border-radius:8px; background:#090b10; margin-top:6px;"></video>
           </div>
         </div>
 
@@ -1293,40 +1341,24 @@
 
     function previewSelectedMedia() {
       const imgFile = document.getElementById('postImage')?.files?.[0];
-      const vidFile = document.getElementById('postVideo')?.files?.[0];
       const box = document.getElementById('uploadPreviewBox');
       const imgEl = document.getElementById('uploadImagePreview');
-      const vidEl = document.getElementById('uploadVideoPreview');
 
-      if (!imgFile && !vidFile) {
+      if (!imgFile) {
         if (box) box.style.display = 'none';
         if (imgEl) { imgEl.style.display = 'none'; imgEl.src = ''; }
-        if (vidEl) { vidEl.style.display = 'none'; vidEl.src = ''; }
         return;
       }
 
       if (box) box.style.display = 'block';
-      if (imgFile) {
-        const reader = new FileReader();
-        reader.onload = ev => { imgEl.src = ev.target.result; imgEl.style.display = 'block'; };
-        reader.readAsDataURL(imgFile);
-      } else {
-        imgEl.style.display = 'none'; imgEl.src = '';
-      }
-
-      if (vidFile) {
-        vidEl.src = URL.createObjectURL(vidFile);
-        vidEl.style.display = 'block';
-      } else {
-        vidEl.style.display = 'none'; vidEl.src = '';
-      }
+      const reader = new FileReader();
+      reader.onload = ev => { imgEl.src = ev.target.result; imgEl.style.display = 'block'; };
+      reader.readAsDataURL(imgFile);
     }
 
     function clearSelectedMedia() {
       const imgInput = document.getElementById('postImage');
-      const vidInput = document.getElementById('postVideo');
       if (imgInput) imgInput.value = '';
-      if (vidInput) vidInput.value = '';
       previewSelectedMedia();
     }
 
@@ -1454,9 +1486,6 @@
       `;
 
       let mediaBlock = '';
-      if (post.video_url) {
-        mediaBlock += `<div class="detail-media-wrap"><video src="${escapeHtml(post.video_url)}" controls playsinline preload="metadata"></video></div>`;
-      }
       if (post.image_url) {
         mediaBlock += `<div class="detail-media-wrap"><img class="js-lightbox-img" data-fullsrc="${escapeHtml(post.image_url)}" src="${escapeHtml(post.image_url)}" crossorigin="anonymous" style="cursor:zoom-in;" alt="${escapeHtml(post.title || '详情图片')}" /></div>`;
       }
@@ -1507,29 +1536,44 @@
         const catDisplay = rType === 'betting' ? '博彩' : `${regionName(rType)} · ${post.category || '综合'}`;
         const shortDate = (post.created_at || '').slice(5, 10) || formatTime(post.created_at);
 
-        let thumbHtml = '<div class="post-thumb-box">图文</div>';
-        if (post.image_url) {
-          thumbHtml = `<div class="post-thumb-box"><img src="${escapeHtml(post.image_url)}" crossorigin="anonymous" loading="lazy" alt="${escapeHtml(post.title)}" /></div>`;
-        } else if (post.video_url) {
-          thumbHtml = `<div class="post-thumb-box"><video src="${escapeHtml(post.video_url)}" preload="metadata" muted></video></div>`;
-        }
+        const promoTag = post.is_pinned
+          ? '<span class="grab-promo-pill">📌 置顶推荐</span>'
+          : (post.is_ad ? '<span class="grab-promo-pill">✨ 精选推广</span>' : '');
+
+        const topCornerTag = post.is_ad
+          ? '<span class="grab-top-badge">广告</span>'
+          : `<span class="grab-top-badge">${escapeHtml(catDisplay)}</span>`;
+
+        const coverHtml = post.image_url
+          ? `<div class="grab-cover" onclick="openPostDetail('${escapeHtml(String(post.id))}')">
+               <img src="${escapeHtml(post.image_url)}" crossorigin="anonymous" loading="lazy" alt="${escapeHtml(post.title)}" />
+               ${topCornerTag}
+               ${promoTag}
+             </div>`
+          : `<div class="grab-cover" onclick="openPostDetail('${escapeHtml(String(post.id))}')">
+               <div class="grab-cover-placeholder">
+                 <span>🌙 ${escapeHtml(SITE_NAME)}</span>
+               </div>
+               ${topCornerTag}
+               ${promoTag}
+             </div>`;
 
         const rawSummary = (post.content || '').replace(/\s+/g, ' ').trim();
-        const shortSummary = rawSummary.length > 46 ? rawSummary.slice(0, 46) + '…' : rawSummary;
+        const shortSummary = rawSummary.length > 40 ? rawSummary.slice(0, 40) + '…' : rawSummary;
 
         return `
           <article class="post-card ${post.is_pinned ? 'pinned' : ''}">
-            <div class="post-compact-head">
-              ${thumbHtml}
-              <div class="post-main-col">
-                <div class="badges">
-                  ${post.is_pinned ? '<span class="badge badge-pin">📌 置顶</span>' : ''}
-                  ${post.is_ad ? '<span class="badge badge-ad">✨ 推广</span>' : ''}
-                  <span class="badge badge-cat">${escapeHtml(catDisplay)}</span>
-                  <span class="badge badge-time">${escapeHtml(shortDate)}</span>
-                </div>
-                <h3 class="post-title" onclick="openPostDetail('${escapeHtml(String(post.id))}')">${escapeHtml(post.title)}</h3>
-                <p class="post-summary" onclick="openPostDetail('${escapeHtml(String(post.id))}')">${escapeHtml(shortSummary || '点击查看详情')}</p>
+            ${coverHtml}
+            <div class="grab-body">
+              <div class="badges">
+                ${post.is_pinned ? '<span class="badge badge-pin">置顶</span>' : ''}
+                <span class="badge badge-cat">${escapeHtml(catDisplay)}</span>
+              </div>
+              <h3 class="post-title" onclick="openPostDetail('${escapeHtml(String(post.id))}')">${escapeHtml(post.title)}</h3>
+              <p class="post-summary" onclick="openPostDetail('${escapeHtml(String(post.id))}')">${escapeHtml(shortSummary || '点击查看详情')}</p>
+              <div class="grab-meta-row">
+                <span>${tg ? 'TG @' + escapeHtml(tg) : '已认证入驻'}</span>
+                <span class="grab-meta-sub">${escapeHtml(shortDate)}</span>
               </div>
             </div>
             <div class="post-actions">
@@ -1568,24 +1612,20 @@
         return;
       }
       const imgFile = document.getElementById('postImage').files[0];
-      const vidFile = document.getElementById('postVideo').files[0];
 
       if (imgFile && imgFile.size > 10 * 1024 * 1024) { alert('图片大小不能超过 10MB'); return; }
-      if (vidFile && vidFile.size > 25 * 1024 * 1024) { alert('视频大小不能超过 25MB'); return; }
 
       btn.disabled = true;
       btn.textContent = '上传中...';
 
       try {
         let image_url = null;
-        let video_url = null;
         if (imgFile) image_url = await uploadFile(imgFile, 'images');
-        if (vidFile) video_url = await uploadFile(vidFile, 'videos');
 
         const { error } = await sb.from('posts').insert([{
           region_type, category, title, content,
           telegram: telegram || null, whatsapp: whatsapp || null,
-          image_url, video_url, status: 'pending', is_pinned: false, is_ad: false
+          image_url, status: 'pending', is_pinned: false, is_ad: false
         }]);
         if (error) throw error;
 
