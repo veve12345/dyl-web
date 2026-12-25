@@ -2,113 +2,243 @@
 <html lang="zh-CN">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>大月亮 — 审核与广告管理后台</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>大月亮 — 审核与广告管理后台（红色旗舰版）</title>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
     :root {
-      --bg: #080d1a;
-      --card: #10192e;
-      --card-2: #16223d;
-      --text: #f3f6ff;
-      --muted: #95a4c6;
-      --moon: #ffe38a;
-      --ok: #2ecc71;
-      --warn: #f1c40f;
+      --bg: #140507;
+      --bg-deep: #0c0204;
+      --card: #24090d;
+      --card-2: #320d13;
+      --card-3: #3e1118;
+      --text: #fff5f6;
+      --muted: #e0aeb4;
+      --crimson: #ff2e4c;
+      --crimson-dark: #b9132b;
+      --crimson-glow: rgba(255, 46, 76, 0.36);
+      --gold: #ffd479;
+      --ok: #38d97c;
+      --warn: #ffd15c;
       --bad: #ff5c77;
-      --accent: #5b8cff;
-      --border: rgba(255, 255, 255, 0.09);
+      --border: rgba(255, 130, 145, 0.22);
+      --border-strong: rgba(255, 212, 121, 0.36);
     }
 
-    * { box-sizing: border-box; margin: 0; padding: 0; }
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
     body {
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", sans-serif;
-      background: var(--bg);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Microsoft YaHei", sans-serif;
+      background:
+        radial-gradient(circle at 85% 6%, rgba(255, 46, 76, 0.22), transparent 36%),
+        radial-gradient(circle at 12% 18%, rgba(255, 212, 121, 0.12), transparent 38%),
+        linear-gradient(180deg, #170508 0%, var(--bg) 55%, var(--bg-deep) 100%);
       color: var(--text);
       min-height: 100vh;
-      padding: 24px 16px 60px;
+      padding: 20px 14px 80px;
+      line-height: 1.55;
     }
 
-    .wrap { max-width: 1140px; margin: 0 auto; }
+    .wrap { max-width: 1180px; margin: 0 auto; }
 
+    /* 登录红色卡片 */
     .login-box {
-      max-width: 400px;
-      margin: 80px auto;
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 16px;
-      padding: 28px;
+      max-width: 430px;
+      margin: 64px auto;
+      background: linear-gradient(155deg, rgba(64, 14, 22, 0.94), rgba(29, 6, 10, 0.96));
+      border: 1px solid var(--border-strong);
+      border-radius: 20px;
+      padding: 30px 26px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65), 0 0 36px rgba(255, 46, 76, 0.16);
     }
 
-    .login-box h1 { font-size: 1.35rem; color: var(--moon); margin-bottom: 8px; }
-    .login-box p { color: var(--muted); font-size: 0.86rem; margin-bottom: 18px; }
+    .login-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.76rem;
+      font-weight: 700;
+      color: var(--gold);
+      background: rgba(255, 212, 121, 0.14);
+      border: 1px solid rgba(255, 212, 121, 0.3);
+      padding: 4px 10px;
+      border-radius: 999px;
+      margin-bottom: 12px;
+    }
 
+    .login-box h1 {
+      font-size: 1.45rem;
+      color: var(--gold);
+      margin-bottom: 8px;
+      letter-spacing: 0.4px;
+    }
+
+    .login-box p {
+      color: var(--muted);
+      font-size: 0.88rem;
+      margin-bottom: 20px;
+    }
+
+    /* 顶部红色卡片栏 */
     .topbar {
       display: flex;
       flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
-      gap: 12px;
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 16px 20px;
-      margin-bottom: 20px;
+      gap: 14px;
+      background: linear-gradient(135deg, rgba(95, 16, 28, 0.92), rgba(38, 8, 13, 0.95));
+      border: 1px solid var(--border-strong);
+      border-radius: 18px;
+      padding: 18px 22px;
+      margin-bottom: 18px;
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.08);
     }
 
-    .topbar h1 { font-size: 1.25rem; color: var(--moon); }
+    .topbar h1 {
+      font-size: 1.32rem;
+      color: var(--gold);
+      letter-spacing: 0.3px;
+    }
 
-    .tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 18px; }
+    /* 统计红色卡片矩阵 */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    .stat-card {
+      background: linear-gradient(145deg, rgba(78, 14, 24, 0.88), rgba(32, 7, 11, 0.94));
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 15px 16px;
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.35);
+    }
+
+    .stat-label { font-size: 0.78rem; color: var(--muted); margin-bottom: 6px; }
+    .stat-val { font-size: 1.45rem; font-weight: 800; color: var(--gold); }
+    .stat-sub { font-size: 0.74rem; color: #ff9aa8; margin-top: 2px; }
+
+    .tabs {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+    }
+
+    .filter-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 16px;
+      align-items: center;
+    }
+
+    .filter-select {
+      padding: 8px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--card-3);
+      color: var(--text);
+      font-size: 0.86rem;
+      min-width: 160px;
+    }
 
     .btn {
       border: none;
-      border-radius: 9px;
-      padding: 8px 14px;
+      border-radius: 10px;
+      padding: 9px 14px;
       font-size: 0.86rem;
-      font-weight: 600;
+      font-weight: 700;
       cursor: pointer;
       color: var(--text);
-      background: rgba(255, 255, 255, 0.08);
+      background: rgba(255, 70, 96, 0.16);
+      border: 1px solid rgba(255, 130, 145, 0.24);
       text-decoration: none;
       display: inline-flex;
       align-items: center;
+      justify-content: center;
       gap: 6px;
+      transition: transform 0.14s ease, filter 0.14s ease, background 0.14s ease;
     }
 
-    .btn:hover { filter: brightness(1.1); }
-    .btn-moon { background: var(--moon); color: #161208; }
-    .btn-ok { background: rgba(46, 204, 113, 0.2); color: #67e89d; border: 1px solid rgba(46, 204, 113, 0.35); }
-    .btn-warn { background: rgba(241, 196, 15, 0.2); color: #ffe169; border: 1px solid rgba(241, 196, 15, 0.35); }
-    .btn-bad { background: rgba(255, 92, 119, 0.2); color: #ff8da1; border: 1px solid rgba(255, 92, 119, 0.35); }
-    .btn-active { background: var(--accent); color: #fff; }
+    .btn:hover { filter: brightness(1.12); transform: translateY(-1px); }
+    .btn:active { transform: scale(0.97); }
+
+    .btn-red-gold {
+      background: linear-gradient(135deg, #ff3352, #ff9d3b);
+      color: #1b0508;
+      border: none;
+      box-shadow: 0 6px 18px rgba(255, 51, 82, 0.32);
+    }
+
+    .btn-ok {
+      background: rgba(56, 217, 124, 0.2);
+      color: #79f2ad;
+      border: 1px solid rgba(56, 217, 124, 0.38);
+    }
+
+    .btn-warn {
+      background: rgba(255, 209, 92, 0.2);
+      color: #ffe184;
+      border: 1px solid rgba(255, 209, 92, 0.38);
+    }
+
+    .btn-bad {
+      background: rgba(255, 52, 82, 0.26);
+      color: #ff95a6;
+      border: 1px solid rgba(255, 82, 108, 0.42);
+    }
+
+    .btn-active {
+      background: linear-gradient(135deg, #e01e3c, #ff4765);
+      color: #fff;
+      border-color: rgba(255, 212, 121, 0.55);
+      box-shadow: 0 4px 14px rgba(255, 46, 76, 0.35);
+    }
 
     .form-control {
       width: 100%;
-      padding: 10px 12px;
-      border-radius: 9px;
+      padding: 11px 13px;
+      border-radius: 11px;
       border: 1px solid var(--border);
-      background: var(--card-2);
+      background: var(--card-3);
       color: var(--text);
-      font-size: 0.9rem;
+      font-size: 0.92rem;
       margin-bottom: 12px;
     }
 
+    .form-control:focus {
+      outline: none;
+      border-color: var(--gold);
+      box-shadow: 0 0 0 2px rgba(255, 212, 121, 0.16);
+    }
+
+    /* 红色主卡片面板 */
     .panel {
-      background: var(--card);
+      background: linear-gradient(160deg, rgba(46, 10, 16, 0.92), rgba(24, 5, 8, 0.96));
       border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 18px;
+      border-radius: 18px;
+      padding: 20px;
       margin-bottom: 20px;
+      box-shadow: 0 16px 38px rgba(0, 0, 0, 0.45);
     }
 
     .post-item {
       border: 1px solid var(--border);
-      background: var(--card-2);
-      border-radius: 12px;
-      padding: 14px;
+      background: linear-gradient(140deg, rgba(66, 14, 23, 0.88), rgba(38, 8, 13, 0.94));
+      border-radius: 15px;
+      padding: 16px;
       margin-bottom: 12px;
       display: grid;
       gap: 10px;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.3);
+    }
+
+    .post-item.pinned-item {
+      border-color: var(--border-strong);
+      box-shadow: 0 0 0 1px rgba(255, 212, 121, 0.2), 0 10px 24px rgba(255, 46, 76, 0.18);
     }
 
     .post-head {
@@ -120,20 +250,22 @@
     }
 
     .tag {
-      font-size: 0.75rem;
-      padding: 2px 8px;
-      border-radius: 6px;
+      font-size: 0.74rem;
+      padding: 3px 9px;
+      border-radius: 7px;
       font-weight: 700;
+      display: inline-block;
     }
 
-    .tag-pending { background: rgba(241, 196, 15, 0.2); color: var(--warn); }
-    .tag-approved { background: rgba(46, 204, 113, 0.2); color: var(--ok); }
-    .tag-rejected { background: rgba(255, 92, 119, 0.2); color: var(--bad); }
+    .tag-pending { background: rgba(255, 209, 92, 0.2); color: var(--warn); }
+    .tag-approved { background: rgba(56, 217, 124, 0.2); color: var(--ok); }
+    .tag-rejected { background: rgba(255, 92, 119, 0.24); color: var(--bad); }
+    .tag-cat { background: rgba(255, 212, 121, 0.16); color: var(--gold); border: 1px solid rgba(255, 212, 121, 0.28); }
 
     .media-preview { display: flex; gap: 10px; flex-wrap: wrap; }
     .media-preview img, .media-preview video {
-      max-height: 150px;
-      border-radius: 8px;
+      max-height: 160px;
+      border-radius: 10px;
       border: 1px solid var(--border);
     }
 
@@ -142,17 +274,41 @@
       grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
       gap: 12px;
     }
+
+    .ad-row-card {
+      padding: 13px 15px;
+      border: 1px solid var(--border);
+      border-radius: 13px;
+      margin-bottom: 10px;
+      background: linear-gradient(135deg, rgba(64, 14, 22, 0.88), rgba(36, 8, 13, 0.94));
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    /* 移动端 APP 风格适配 */
+    @media (max-width: 680px) {
+      body { padding: 12px 10px 84px; }
+      .topbar { padding: 14px; border-radius: 16px; }
+      .topbar h1 { font-size: 1.15rem; }
+      .panel { padding: 15px 13px; border-radius: 16px; }
+      .post-item { padding: 13px; border-radius: 14px; }
+      .post-item .btn { flex: 1 1 calc(50% - 6px); }
+    }
   </style>
 </head>
 <body>
   <!-- 登录界面 -->
   <div id="loginSection" class="login-box">
+    <div class="login-badge">🔴 大月亮 · 红色管理中心</div>
     <h1>大月亮 · 管理后台</h1>
-    <p>请使用 Supabase 管理员邮箱与密码登录</p>
+    <p>请使用 Supabase 管理员邮箱与密码登录，审核免费入驻帖子、配置置顶广告与 USDT 入款指引。</p>
     <form onsubmit="handleLogin(event)">
-      <input id="loginEmail" class="form-control" type="email" required placeholder="管理员邮箱" />
+      <input id="loginEmail" class="form-control" type="email" required placeholder="管理员邮箱（如 acelow808@gmail.com）" />
       <input id="loginPassword" class="form-control" type="password" required placeholder="登录密码" />
-      <button type="submit" class="btn btn-moon" style="width:100%; justify-content:center;">登录后台</button>
+      <button type="submit" class="btn btn-red-gold" style="width:100%; padding:12px 16px; font-size:0.96rem;">立即登录后台</button>
     </form>
   </div>
 
@@ -160,41 +316,79 @@
   <div id="adminSection" class="wrap" style="display:none;">
     <div class="topbar">
       <div>
-        <h1>大月亮 · 审核与广告管理</h1>
-        <span id="adminUserEmail" style="font-size:0.82rem; color:var(--muted);"></span>
+        <h1>🔴 大月亮 · 审核 · 置顶与广告管理</h1>
+        <span id="adminUserEmail" style="font-size:0.84rem; color:var(--muted);"></span>
       </div>
-      <div style="display:flex; gap:8px;">
-        <a href="./index.html" class="btn">返回前台</a>
+      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <a href="./index.html" class="btn">返回红色前台</a>
+        <button class="btn" onclick="refreshAllAdmin()">刷新数据</button>
         <button class="btn btn-bad" onclick="handleLogout()">退出登录</button>
+      </div>
+    </div>
+
+    <!-- 数据概览红色卡片 -->
+    <div class="stats-grid">
+      <div class="stat-card">
+        <div class="stat-label">待审核帖子</div>
+        <div id="statPending" class="stat-val">0</div>
+        <div class="stat-sub">免费入驻队列</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">已通过上线</div>
+        <div id="statApproved" class="stat-val">0</div>
+        <div class="stat-sub">广场公开展示</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">置顶 / 推广中</div>
+        <div id="statPinned" class="stat-val">0</div>
+        <div class="stat-sub">付费置顶曝光位</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">横幅广告数</div>
+        <div id="statAds" class="stat-val">0</div>
+        <div class="stat-sub">首页顶部推广</div>
       </div>
     </div>
 
     <!-- 帖子审核区 -->
     <div class="panel">
-      <h2 style="font-size:1.05rem; margin-bottom:12px;">帖子审核与置顶/广告设置</h2>
+      <h2 style="font-size:1.1rem; color:var(--gold); margin-bottom:12px;">📋 帖子审核 · 分类筛选 · 置顶/推广控制</h2>
       <div class="tabs">
         <button id="tab-pending" class="btn btn-active" onclick="switchFilter('pending')">待审核</button>
         <button id="tab-approved" class="btn" onclick="switchFilter('approved')">已通过</button>
         <button id="tab-rejected" class="btn" onclick="switchFilter('rejected')">已拒绝</button>
         <button id="tab-all" class="btn" onclick="switchFilter('all')">全部</button>
       </div>
+
+      <div class="filter-bar">
+        <select id="filterRegion" class="filter-select" onchange="onFilterRegionChange()">
+          <option value="all">全部一级类型（海外/国内/博彩）</option>
+          <option value="overseas">海外类型（12项）</option>
+          <option value="domestic">国内类型（12项）</option>
+          <option value="betting">博彩类型（大类）</option>
+        </select>
+        <select id="filterCategory" class="filter-select" onchange="loadAdminPosts()">
+          <option value="all">全部分类</option>
+        </select>
+      </div>
+
       <div id="adminPostsList">加载中...</div>
     </div>
 
     <!-- 广告位管理区 -->
     <div class="panel">
-      <h2 style="font-size:1.05rem; margin-bottom:12px;">新增首页横幅广告</h2>
+      <h2 style="font-size:1.1rem; color:var(--gold); margin-bottom:12px;">📣 新增首页红色横幅广告</h2>
       <form onsubmit="createAd(event)" class="grid-2">
-        <input id="adLabel" class="form-control" type="text" value="赞助推广" placeholder="角标文字（如：赞助推广）" required />
-        <input id="adTitle" class="form-control" type="text" placeholder="广告文案标题" required />
-        <input id="adUrl" class="form-control" type="text" placeholder="跳转链接（如 https://... 或 #support）" required />
+        <input id="adLabel" class="form-control" type="text" value="置顶赞助" placeholder="角标文字（如：置顶赞助 / 广告招租）" required />
+        <input id="adTitle" class="form-control" type="text" placeholder="广告文案标题（支持 USDT 核对/包月置顶说明）" required />
+        <input id="adUrl" class="form-control" type="text" placeholder="跳转链接（如 https://t.me/... 或 #support）" required />
         <input id="adImg" class="form-control" type="url" placeholder="广告图片 URL（可选）" />
         <div style="grid-column: 1 / -1;">
-          <button type="submit" class="btn btn-moon">+ 添加广告</button>
+          <button type="submit" class="btn btn-red-gold">+ 添加横幅广告</button>
         </div>
       </form>
 
-      <h3 style="font-size:0.98rem; margin: 18px 0 10px; color:var(--muted);">现有广告列表</h3>
+      <h3 style="font-size:1rem; margin: 18px 0 10px; color:var(--gold);">现有广告列表</h3>
       <div id="adminAdsList">加载中...</div>
     </div>
   </div>
@@ -205,6 +399,18 @@
     const SUPABASE_ANON_KEY = 'sb_publishable_p2qD1Uw6SQIMpXBMRMKQLQ_jRa772Un';
     // ==============================================
 
+    const OVERSEAS_CATS = [
+      '海外数据', '海外通道', '海外号商', '海外盘口搭建',
+      '海外打粉', '海外AI建模', '海外翻译器', '海外卡商',
+      '海外接码', '海外招商', '海外群主', '海外投流'
+    ];
+
+    const DOMESTIC_CATS = [
+      '数据', '通道', '号商', '盘口搭建',
+      '打粉', 'AI建模', '翻译器', '卡商',
+      '接码', '招商', '群主', '投流'
+    ];
+
     const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
     let currentFilter = 'pending';
 
@@ -212,6 +418,30 @@
       const d = document.createElement('div');
       d.textContent = s || '';
       return d.innerHTML;
+    }
+
+    function regionLabel(regionType) {
+      if (regionType === 'domestic') return '国内';
+      if (regionType === 'betting') return '博彩';
+      return '海外';
+    }
+
+    function onFilterRegionChange() {
+      const region = document.getElementById('filterRegion').value;
+      const catSel = document.getElementById('filterCategory');
+      catSel.innerHTML = '<option value="all">全部分类</option>';
+      if (region === 'overseas') {
+        OVERSEAS_CATS.forEach(c => {
+          catSel.innerHTML += `<option value="${esc(c)}">${esc(c)}</option>`;
+        });
+      } else if (region === 'domestic') {
+        DOMESTIC_CATS.forEach(c => {
+          catSel.innerHTML += `<option value="${esc(c)}">${esc(c)}</option>`;
+        });
+      } else if (region === 'betting') {
+        catSel.innerHTML += `<option value="博彩">博彩</option>`;
+      }
+      loadAdminPosts();
     }
 
     async function handleLogin(e) {
@@ -239,65 +469,88 @@
       loadAdminPosts();
     }
 
+    async function loadStats() {
+      const { data: posts } = await sb.from('posts').select('id,status,is_pinned,is_ad');
+      const { data: ads } = await sb.from('ads').select('id');
+      const list = posts || [];
+      document.getElementById('statPending').textContent = list.filter(x => x.status === 'pending').length;
+      document.getElementById('statApproved').textContent = list.filter(x => x.status === 'approved').length;
+      document.getElementById('statPinned').textContent = list.filter(x => x.is_pinned || x.is_ad).length;
+      document.getElementById('statAds').textContent = (ads || []).length;
+    }
+
     async function loadAdminPosts() {
       const box = document.getElementById('adminPostsList');
+      const region = document.getElementById('filterRegion').value;
+      const cat = document.getElementById('filterCategory').value;
       box.innerHTML = '加载中...';
 
-      let q = sb.from('posts').select('*').order('created_at', { ascending: false });
+      let q = sb.from('posts').select('*').order('is_pinned', { ascending: false }).order('created_at', { ascending: false });
       if (currentFilter !== 'all') q = q.eq('status', currentFilter);
+      if (region !== 'all') q = q.eq('region_type', region);
+      if (cat !== 'all') q = q.eq('category', cat);
 
       const { data, error } = await q;
       if (error) {
-        box.innerHTML = `<p style="color:var(--bad);">读取失败：${esc(error.message)}</p>`;
+        box.innerHTML = `<p style="color:var(--bad);">读取失败：${esc(error.message)}（如刚启用新分类字段，请先在 Supabase 执行建字段 SQL）</p>`;
         return;
       }
 
       if (!data || data.length === 0) {
-        box.innerHTML = '<p style="color:var(--muted);">当前分类下没有帖子。</p>';
+        box.innerHTML = '<p style="color:var(--muted);">当前筛选条件下没有帖子。</p>';
         return;
       }
 
-      box.innerHTML = data.map(p => `
-        <div class="post-item">
-          <div class="post-head">
-            <div>
-              <span class="tag tag-${esc(p.status)}">${esc(p.status)}</span>
-              <strong style="margin-left:8px;">${esc(p.title)}</strong>
+      box.innerHTML = data.map(p => {
+        const rText = regionLabel(p.region_type);
+        const cText = p.region_type === 'betting' ? '博彩' : (p.category || '未分类');
+        return `
+          <div class="post-item ${p.is_pinned ? 'pinned-item' : ''}">
+            <div class="post-head">
+              <div style="display:flex; flex-wrap:wrap; align-items:center; gap:6px;">
+                <span class="tag tag-${esc(p.status)}">${esc(p.status)}</span>
+                <span class="tag tag-cat">${esc(rText)} · ${esc(cText)}</span>
+                ${p.is_pinned ? '<span class="tag tag-cat">📌 已置顶</span>' : ''}
+                ${p.is_ad ? '<span class="tag tag-cat">✨ 推广标</span>' : ''}
+                <strong style="margin-left:4px; font-size:1rem;">${esc(p.title)}</strong>
+              </div>
+              <span style="font-size:0.78rem; color:var(--muted);">${new Date(p.created_at).toLocaleString('zh-CN', { hour12: false })}</span>
             </div>
-            <span style="font-size:0.78rem; color:var(--muted);">${new Date(p.created_at).toLocaleString('zh-CN', { hour12: false })}</span>
-          </div>
-          <p style="font-size:0.88rem; color:#d0daf2; white-space:pre-wrap;">${esc(p.content)}</p>
-          <div style="font-size:0.82rem; color:var(--muted);">
-            TG: ${p.telegram ? '@' + esc(p.telegram) : '无'} ｜ WA: ${p.whatsapp ? esc(p.whatsapp) : '无'} ｜
-            置顶: ${p.is_pinned ? '是' : '否'} ｜ 推广标: ${p.is_ad ? '是' : '否'}
-          </div>
-          ${(p.image_url || p.video_url) ? `
-            <div class="media-preview">
-              ${p.image_url ? `<img src="${esc(p.image_url)}" alt="图片" />` : ''}
-              ${p.video_url ? `<video src="${esc(p.video_url)}" controls preload="metadata"></video>` : ''}
+            <p style="font-size:0.9rem; color:#ffe6e9; white-space:pre-wrap;">${esc(p.content)}</p>
+            <div style="font-size:0.82rem; color:var(--muted);">
+              TG: ${p.telegram ? '@' + esc(p.telegram) : '无'} ｜ WA: ${p.whatsapp ? esc(p.whatsapp) : '无'} ｜
+              置顶: ${p.is_pinned ? '是' : '否'} ｜ 推广标: ${p.is_ad ? '是' : '否'}
             </div>
-          ` : ''}
-          <div style="display:flex; flex-wrap:wrap; gap:8px;">
-            <button class="btn btn-ok" onclick="setPostStatus('${p.id}', 'approved')">通过</button>
-            <button class="btn btn-warn" onclick="setPostStatus('${p.id}', 'rejected')">拒绝</button>
-            <button class="btn" onclick="togglePostFlag('${p.id}', 'is_pinned', ${!p.is_pinned})">${p.is_pinned ? '取消置顶' : '设为置顶'}</button>
-            <button class="btn" onclick="togglePostFlag('${p.id}', 'is_ad', ${!p.is_ad})">${p.is_ad ? '取消推广标' : '设为推广标'}</button>
-            <button class="btn btn-bad" onclick="deletePost('${p.id}')">删除</button>
+            ${(p.image_url || p.video_url) ? `
+              <div class="media-preview">
+                ${p.image_url ? `<img src="${esc(p.image_url)}" alt="图片" />` : ''}
+                ${p.video_url ? `<video src="${esc(p.video_url)}" controls preload="metadata"></video>` : ''}
+              </div>
+            ` : ''}
+            <div style="display:flex; flex-wrap:wrap; gap:8px;">
+              <button class="btn btn-ok" onclick="setPostStatus('${p.id}', 'approved')">通过</button>
+              <button class="btn btn-warn" onclick="setPostStatus('${p.id}', 'rejected')">拒绝</button>
+              <button class="btn" onclick="togglePostFlag('${p.id}', 'is_pinned', ${!p.is_pinned})">${p.is_pinned ? '取消置顶' : '设为置顶'}</button>
+              <button class="btn" onclick="togglePostFlag('${p.id}', 'is_ad', ${!p.is_ad})">${p.is_ad ? '取消推广标' : '设为推广标'}</button>
+              <button class="btn btn-bad" onclick="deletePost('${p.id}')">删除</button>
+            </div>
           </div>
-        </div>
-      `).join('');
+        `;
+      }).join('');
     }
 
     async function setPostStatus(id, status) {
       const { error } = await sb.from('posts').update({ status }).eq('id', id);
       if (error) return alert('操作失败：' + error.message);
       loadAdminPosts();
+      loadStats();
     }
 
     async function togglePostFlag(id, field, val) {
       const { error } = await sb.from('posts').update({ [field]: val }).eq('id', id);
       if (error) return alert('操作失败：' + error.message);
       loadAdminPosts();
+      loadStats();
     }
 
     async function deletePost(id) {
@@ -305,6 +558,7 @@
       const { error } = await sb.from('posts').delete().eq('id', id);
       if (error) return alert('删除失败：' + error.message);
       loadAdminPosts();
+      loadStats();
     }
 
     async function createAd(e) {
@@ -319,8 +573,9 @@
       }]);
       if (error) return alert('添加广告失败：' + error.message);
       e.target.reset();
-      document.getElementById('adLabel').value = '赞助推广';
+      document.getElementById('adLabel').value = '置顶赞助';
       loadAdminAds();
+      loadStats();
     }
 
     async function loadAdminAds() {
@@ -335,11 +590,11 @@
         return;
       }
       box.innerHTML = data.map(ad => `
-        <div class="post-head" style="padding:10px 12px; border:1px solid var(--border); border-radius:10px; margin-bottom:8px; background:var(--card-2);">
+        <div class="ad-row-card">
           <div>
             <span class="tag ${ad.is_active ? 'tag-approved' : 'tag-rejected'}">${ad.is_active ? '投放中' : '已下架'}</span>
-            <strong style="margin-left:6px;">[${esc(ad.label)}] ${esc(ad.title)}</strong>
-            <div style="font-size:0.78rem; color:var(--muted); margin-top:2px;">链接：${esc(ad.target_url)}</div>
+            <strong style="margin-left:6px; color:var(--gold);">[${esc(ad.label)}] ${esc(ad.title)}</strong>
+            <div style="font-size:0.78rem; color:var(--muted); margin-top:3px;">链接：${esc(ad.target_url)}</div>
           </div>
           <div style="display:flex; gap:6px;">
             <button class="btn" onclick="toggleAd('${ad.id}', ${!ad.is_active})">${ad.is_active ? '下架' : '启用'}</button>
@@ -360,6 +615,13 @@
       const { error } = await sb.from('ads').delete().eq('id', id);
       if (error) return alert('删除失败：' + error.message);
       loadAdminAds();
+      loadStats();
+    }
+
+    function refreshAllAdmin() {
+      loadStats();
+      loadAdminPosts();
+      loadAdminAds();
     }
 
     async function initDashboard() {
@@ -368,8 +630,7 @@
       document.getElementById('loginSection').style.display = 'none';
       document.getElementById('adminSection').style.display = 'block';
       document.getElementById('adminUserEmail').textContent = '已登录：' + user.email;
-      loadAdminPosts();
-      loadAdminAds();
+      refreshAllAdmin();
     }
 
     (async () => {
