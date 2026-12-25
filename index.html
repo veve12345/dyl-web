@@ -1175,8 +1175,537 @@
           window.onTelegramAuth(authData);
           history.replaceState(null, '', window.location.pathname + window.location.search);
         }
-              } catch (_) {
-          post.image_urls.split(/[,\s]+/).forEach(pushUrl);
+      } catch (_) {}
+    }
+
+    function connectTelegramOneClick() {
+      const tgWebApp = window.Telegram && window.Telegram.WebApp;
+      applyTelegramThemeAndExpand();
+      const miniAppUser = (tgWebApp && tgWebApp.initDataUnsafe && tgWebApp.initDataUnsafe.user) ? tgWebApp.initDataUnsafe.user : null;
+      if (miniAppUser && miniAppUser.id) {
+        window.onTelegramAuth(miniAppUser);
+        return;
+      }
+      openTgAuthModal();
+    }
+
+    function openTgAuthModal() {
+      const modal = document.getElementById('tgAuthModal');
+      const box = document.getElementById('tgWidgetContainer');
+      const botLink = document.getElementById('tgDirectBotLoginLink');
+      const cleanBot = cleanTg(TG_BOT_USERNAME);
+      if (botLink && cleanBot) botLink.href = `https://t.me/${encodeURIComponent(cleanBot)}?start=login`;
+      if (box) {
+        box.innerHTML = '';
+        if (cleanBot) {
+          const script = document.createElement('script');
+          script.async = true;
+          script.src = 'https://telegram.org/js/telegram-widget.js?22';
+          script.setAttribute('data-telegram-login', cleanBot);
+          script.setAttribute('data-size', 'medium');
+          script.setAttribute('data-onauth', 'onTelegramAuth(user)');
+          script.setAttribute('data-request-access', 'write');
+          box.appendChild(script);
+        }
+      }
+      if (modal) modal.classList.add('show');
+    }
+
+    function copyUsdtAddress() {
+      if (!USDT_ADDRESS) {
+        alert('请先在代码配置区填写你的真实 USDT 收款地址！');
+        return;
+      }
+      navigator.clipboard?.writeText(USDT_ADDRESS).then(() => {
+        alert(`已复制 ${USDT_NETWORK} 收款地址：${USDT_ADDRESS}`);
+      }).catch(() => {
+        prompt('请手动复制 USDT 收款地址：', USDT_ADDRESS);
+      });
+    }
+
+    function selectRegion(region) {
+      activeRegion = region;
+      activeSubcat = 'all';
+      ['all', 'overseas', 'domestic', 'betting'].forEach(k => {
+        document.getElementById('region-' + k).classList.toggle('active', k === region);
+      });
+      renderSubcategories();
+      renderPosts();
+    }
+
+    document.addEventListener('click', function (e) {
+      const img = e.target.closest('.js-lightbox-img');
+      if (img && img.dataset.fullsrc) openLightbox(img.dataset.fullsrc);
+    });
+
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape') {
+        ['lightboxModal', 'supportModal', 'postDetailModal', 'posterModal', 'usdtModal', 'postModal', 'welcomeModal', 'tgAuthModal'].forEach(id => closeModal(id));
+      }
+    });
+
+    function renderSubcategories() {
+      const box = document.getElementById('subcatGrid');
+      if (activeRegion === 'overseas') {
+        box.innerHTML = `<button class="cat-chip ${activeSubcat === 'all' ? 'active' : ''}" onclick="selectSubcat('all')">全部海外（18）</button>` +
+          OVERSEAS_CATEGORIES.map(c => `<button class="cat-chip ${activeSubcat === c ? 'active' : ''}" onclick="selectSubcat('${escapeHtml(c)}')">${escapeHtml(c)}</button>`).join('');
+      } else if (activeRegion === 'domestic') {
+        box.innerHTML = `<button class="cat-chip ${activeSubcat === 'all' ? 'active' : ''}" onclick="selectSubcat('all')">全部国内（18）</button>` +
+          DOMESTIC_CATEGORIES.map(c => `<button class="cat-chip ${activeSubcat === c ? 'active' : ''}" onclick="selectSubcat('${escapeHtml(c)}')">${escapeHtml(c)}</button>`).join('');
+      } else if (activeRegion === 'betting') {
+        box.innerHTML = `<button class="cat-chip active" onclick="selectSubcat('all')">🎰 博彩大类（独立类型）</button>`;
+      } else {
+        box.innerHTML = `<span class="hint">当前展示全部频道，点击上方类型卡片可按分类筛选。</span>`;
+      }
+    }
+
+    function selectSubcat(cat) {
+      activeSubcat = cat;
+      renderSubcategories();
+      renderPosts();
+    }
+
+    function resetAllFilters() {
+      document.getElementById('searchInput').value = '';
+      selectRegion('all');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function scrollToCategories() {
+      document.getElementById('categorySection').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    function syncFormCategories() {
+      const r = document.getElementById('formRegionType').value;
+      const sel = document.getElementById('formCategory');
+      if (r === 'overseas') {
+        sel.innerHTML = OVERSEAS_CATEGORIES.map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('');
+      } else if (r === 'domestic') {
+        sel.innerHTML = DOMESTIC_CATEGORIES.map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('');
+      } else {
+        sel.innerHTML = `<option value="博彩">博彩（独立大类）</option>`;
+      }
+    }
+
+    function openPostModal() {
+      syncFormCategories();
+      const tgInput = document.getElementById('postTelegram');
+      if (connectedTgUser && connectedTgUser.username) {
+        if (tgInput && !tgInput.value) tgInput.value = connectedTgUser.username;
+      } else if (tgInput && tgInput.value === '') {
+        tgInput.value = '';
+      }
+      document.getElementById('postModal').classList.add('show');
+    }
+
+    function previewSelectedMedia() {
+      const imgFile = document.getElementById('postImage')?.files?.[0];
+      const vidFile = document.getElementById('postVideo')?.files?.[0];
+      const box = document.getElementById('uploadPreviewBox');
+      const imgEl = document.getElementById('uploadImagePreview');
+      const vidEl = document.getElementById('uploadVideoPreview');
+
+      if (!imgFile && !vidFile) {
+        if (box) box.style.display = 'none';
+        if (imgEl) { imgEl.style.display = 'none'; imgEl.src = ''; }
+        if (vidEl) { vidEl.style.display = 'none'; vidEl.src = ''; }
+        return;
+      }
+
+      if (box) box.style.display = 'block';
+      if (imgFile) {
+        const reader = new FileReader();
+        reader.onload = ev => { imgEl.src = ev.target.result; imgEl.style.display = 'block'; };
+        reader.readAsDataURL(imgFile);
+      } else {
+        imgEl.style.display = 'none'; imgEl.src = '';
+      }
+
+      if (vidFile) {
+        vidEl.src = URL.createObjectURL(vidFile);
+        vidEl.style.display = 'block';
+      } else {
+        vidEl.style.display = 'none'; vidEl.src = '';
+      }
+    }
+
+    function clearSelectedMedia() {
+      const imgInput = document.getElementById('postImage');
+      const vidInput = document.getElementById('postVideo');
+      if (imgInput) imgInput.value = '';
+      if (vidInput) vidInput.value = '';
+      previewSelectedMedia();
+    }
+
+    function openLightbox(src) {
+      if (!src) return;
+      document.getElementById('lightboxImg').src = src;
+      document.getElementById('lightboxModal').classList.add('show');
+    }
+
+    function openUsdtModal() {
+      document.getElementById('usdtModal').classList.add('show');
+    }
+
+    function openSupportModal() {
+      document.getElementById('supportModal').classList.add('show');
+    }
+
+    function closeModal(id) {
+      document.getElementById(id).classList.remove('show');
+    }
+
+    function backdropClose(e, id) {
+      if (e.target.id === id) closeModal(id);
+    }
+
+    function maybeShowWelcomeModal() {
+      const todayKey = new Date().toISOString().slice(0, 10);
+      if (localStorage.getItem('dyl_hide_welcome_date') !== todayKey) {
+        document.getElementById('welcomeModal').classList.add('show');
+      }
+    }
+
+    function closeWelcomeModal() {
+      if (document.getElementById('hideWelcomeToday').checked) {
+        localStorage.setItem('dyl_hide_welcome_date', new Date().toISOString().slice(0, 10));
+      }
+      closeModal('welcomeModal');
+    }
+
+    function renderAdCard(ad, slotNum) {
+      if (!ad) {
+        return `
+          <a class="ad-slot-card" href="javascript:void(0)" onclick="openSupportModal()">
+            <div class="ad-slot-top">
+              <span class="ad-tag">黄金位 ${slotNum}</span>
+              <span class="ad-slot-sub">招租中 →</span>
+            </div>
+            <div class="ad-slot-title">双排广告位虚位以待</div>
+            <div class="panel-desc" style="font-size:0.66rem;">联系客服开通展示</div>
+          </a>
+        `;
+      }
+      const isSupport = ad.target_url === '#support';
+      const hrefAttr = isSupport
+        ? 'href="javascript:void(0)" onclick="openSupportModal()"'
+        : `href="${escapeHtml(ad.target_url)}" target="_blank" rel="noopener"`;
+      return `
+        <a class="ad-slot-card" ${hrefAttr}>
+          <div class="ad-slot-top">
+            <span class="ad-tag">${escapeHtml(ad.label || '推广')}</span>
+            <span class="ad-slot-sub">点击查看 →</span>
+          </div>
+          ${ad.image_url ? `<img class="ad-slot-thumb" src="${escapeHtml(ad.image_url)}" crossorigin="anonymous" alt="广告图" />` : ''}
+          <div class="ad-slot-title">${escapeHtml(ad.title || '合作推广')}</div>
+        </a>
+      `;
+    }
+
+    async function loadAds() {
+      const wrap = document.getElementById('adBannerList');
+      try {
+        const { data, error } = await sb
+          .from('ads')
+          .select('*')
+          .eq('is_active', true)
+          .eq('placement', 'banner')
+          .order('created_at', { ascending: false });
+
+        const list = (!error && Array.isArray(data)) ? data : [];
+        const slotsToRender = list.length >= 2 ? list : [list[0] || null, list[1] || null];
+        wrap.innerHTML = slotsToRender.map((item, idx) => renderAdCard(item, idx + 1)).join('');
+      } catch (err) {
+        console.error(err);
+        wrap.innerHTML = renderAdCard(null, 1) + renderAdCard(null, 2);
+      }
+    }
+
+    async function loadPosts() {
+      const feed = document.getElementById('postsFeed');
+      feed.innerHTML = '<div class="empty-state">正在加载黑金广场内容...</div>';
+
+      try {
+        const { data, error } = await sb
+          .from('posts')
+          .select('*')
+          .eq('status', 'approved')
+          .order('is_pinned', { ascending: false })
+          .order('is_ad', { ascending: false })
+          .order('created_at', { ascending: false });
+
+        if (error) throw error;
+        postsCache = data || [];
+        renderPosts();
+      } catch (err) {
+        console.error(err);
+        feed.innerHTML = '<div class="empty-state">加载失败，请检查网络或配置后重试。</div>';
+      }
+    }
+
+    function openPostDetail(postId) {
+      const post = postsCache.find(p => String(p.id) === String(postId));
+      if (!post) return;
+
+      const tg = cleanTg(post.telegram);
+      const wa = cleanWa(post.whatsapp);
+      const rType = post.region_type || 'overseas';
+      const catDisplay = rType === 'betting' ? '博彩' : `${regionName(rType)} · ${post.category || '综合'}`;
+
+      document.getElementById('detailModalTitle').textContent = post.title || '帖子详情';
+      document.getElementById('detailBadges').innerHTML = `
+        ${post.is_pinned ? '<span class="badge badge-pin">📌 置顶</span>' : ''}
+        ${post.is_ad ? '<span class="badge badge-ad">✨ 推广</span>' : ''}
+        <span class="badge badge-cat">${escapeHtml(catDisplay)}</span>
+        <span class="badge badge-time">${escapeHtml(formatTime(post.created_at))}</span>
+      `;
+
+      let mediaBlock = '';
+      if (post.video_url) {
+        mediaBlock += `<div class="detail-media-wrap"><video src="${escapeHtml(post.video_url)}" controls playsinline preload="metadata"></video></div>`;
+      }
+      if (post.image_url) {
+        mediaBlock += `<div class="detail-media-wrap"><img class="js-lightbox-img" data-fullsrc="${escapeHtml(post.image_url)}" src="${escapeHtml(post.image_url)}" crossorigin="anonymous" style="cursor:zoom-in;" alt="${escapeHtml(post.title || '详情图片')}" /></div>`;
+      }
+      document.getElementById('detailMediaBox').innerHTML = mediaBlock;
+      document.getElementById('detailContentText').textContent = post.content || '';
+
+      const actionButtons = [];
+      if (tg) {
+        actionButtons.push(`<a class="btn btn-tg" href="https://t.me/${escapeHtml(tg)}" target="_blank" rel="noopener">联系 TG (@${escapeHtml(tg)})</a>`);
+      }
+      if (wa) {
+        actionButtons.push(`<a class="btn btn-wa" href="https://wa.me/${escapeHtml(wa)}" target="_blank" rel="noopener">联系 WA</a>`);
+      }
+      actionButtons.push(`<button class="btn btn-poster" onclick="closeModal('postDetailModal'); generatePoster('${escapeHtml(String(post.id))}');">生成海报</button>`);
+      document.getElementById('detailActionsBox').innerHTML = actionButtons.join('');
+
+      document.getElementById('postDetailModal').classList.add('show');
+    }
+
+    function renderPosts() {
+      const feed = document.getElementById('postsFeed');
+      const kw = (document.getElementById('searchInput')?.value || '').trim().toLowerCase();
+
+      const filtered = postsCache.filter(post => {
+        const rType = post.region_type || 'overseas';
+        const catVal = rType === 'betting' ? '博彩' : (post.category || '');
+
+        if (activeRegion !== 'all' && rType !== activeRegion) return false;
+        if (activeRegion !== 'all' && activeRegion !== 'betting' && activeSubcat !== 'all') {
+          if (catVal !== activeSubcat) return false;
+        }
+        if (kw) {
+          const hay = `${post.title || ''} ${post.content || ''} ${regionName(rType)} ${catVal} ${post.telegram || ''}`.toLowerCase();
+          if (!hay.includes(kw)) return false;
+        }
+        return true;
+      });
+
+      if (filtered.length === 0) {
+        feed.innerHTML = '<div class="empty-state">暂无匹配内容，点击右上角「+ 发布」提交入驻。</div>';
+        return;
+      }
+
+      feed.innerHTML = filtered.map(post => {
+        const tg = cleanTg(post.telegram);
+        const wa = cleanWa(post.whatsapp);
+        const rType = post.region_type || 'overseas';
+        const catDisplay = rType === 'betting' ? '博彩' : `${regionName(rType)} · ${post.category || '综合'}`;
+        const shortDate = (post.created_at || '').slice(5, 10) || formatTime(post.created_at);
+
+        let thumbHtml = '<div class="post-thumb-box">图文</div>';
+        if (post.image_url) {
+          thumbHtml = `<div class="post-thumb-box"><img src="${escapeHtml(post.image_url)}" crossorigin="anonymous" loading="lazy" alt="${escapeHtml(post.title)}" /></div>`;
+        } else if (post.video_url) {
+          thumbHtml = `<div class="post-thumb-box"><video src="${escapeHtml(post.video_url)}" preload="metadata" muted></video></div>`;
+        }
+
+        const rawSummary = (post.content || '').replace(/\s+/g, ' ').trim();
+        const shortSummary = rawSummary.length > 46 ? rawSummary.slice(0, 46) + '…' : rawSummary;
+
+        return `
+          <article class="post-card ${post.is_pinned ? 'pinned' : ''}">
+            <div class="post-compact-head">
+              ${thumbHtml}
+              <div class="post-main-col">
+                <div class="badges">
+                  ${post.is_pinned ? '<span class="badge badge-pin">📌 置顶</span>' : ''}
+                  ${post.is_ad ? '<span class="badge badge-ad">✨ 推广</span>' : ''}
+                  <span class="badge badge-cat">${escapeHtml(catDisplay)}</span>
+                  <span class="badge badge-time">${escapeHtml(shortDate)}</span>
+                </div>
+                <h3 class="post-title" onclick="openPostDetail('${escapeHtml(String(post.id))}')">${escapeHtml(post.title)}</h3>
+                <p class="post-summary" onclick="openPostDetail('${escapeHtml(String(post.id))}')">${escapeHtml(shortSummary || '点击查看详情')}</p>
+              </div>
+            </div>
+            <div class="post-actions">
+              <button class="btn btn-dark" onclick="openPostDetail('${escapeHtml(String(post.id))}')">详情</button>
+              ${tg ? `<a class="btn btn-tg" href="https://t.me/${escapeHtml(tg)}" target="_blank" rel="noopener">TG</a>` : ''}
+              ${wa ? `<a class="btn btn-wa" href="https://wa.me/${escapeHtml(wa)}" target="_blank" rel="noopener">WA</a>` : ''}
+              <button class="btn btn-poster" onclick="generatePoster('${escapeHtml(String(post.id))}')">海报</button>
+            </div>
+          </article>
+        `;
+      }).join('');
+    }
+
+    async function uploadFile(file, prefix) {
+      const ext = (file.name.split('.').pop() || 'bin').toLowerCase().replace(/[^a-z0-9]/g, '');
+      const path = `${prefix}/${Date.now()}_${Math.random().toString(36).slice(2, 8)}.${ext}`;
+      const { error } = await sb.storage.from('media').upload(path, file, { cacheControl: '3600', upsert: false });
+      if (error) throw error;
+      const { data } = sb.storage.from('media').getPublicUrl(path);
+      return data.publicUrl;
+    }
+
+    async function submitPost(e) {
+      e.preventDefault();
+      const btn = document.getElementById('submitPostBtn');
+      const region_type = document.getElementById('formRegionType').value;
+      const category = region_type === 'betting' ? '博彩' : document.getElementById('formCategory').value;
+      const title = document.getElementById('postTitle').value.trim();
+      const content = document.getElementById('postContent').value.trim();
+      const telegram = cleanTg(document.getElementById('postTelegram').value);
+      const whatsapp = cleanWa(document.getElementById('postWhatsapp').value);
+
+      if (!telegram) {
+        alert('请填写 Telegram 用户名（必填）后再提交！');
+        document.getElementById('postTelegram').focus();
+        return;
+      }
+      const imgFile = document.getElementById('postImage').files[0];
+      const vidFile = document.getElementById('postVideo').files[0];
+
+      if (imgFile && imgFile.size > 10 * 1024 * 1024) { alert('图片大小不能超过 10MB'); return; }
+      if (vidFile && vidFile.size > 25 * 1024 * 1024) { alert('视频大小不能超过 25MB'); return; }
+
+      btn.disabled = true;
+      btn.textContent = '上传中...';
+
+      try {
+        let image_url = null;
+        let video_url = null;
+        if (imgFile) image_url = await uploadFile(imgFile, 'images');
+        if (vidFile) video_url = await uploadFile(vidFile, 'videos');
+
+        const { error } = await sb.from('posts').insert([{
+          region_type, category, title, content,
+          telegram: telegram || null, whatsapp: whatsapp || null,
+          image_url, video_url, status: 'pending', is_pinned: false, is_ad: false
+        }]);
+        if (error) throw error;
+
+        alert('提交成功！已进入后台审核队列，通过后在首页展示。');
+        document.getElementById('postForm').reset();
+        previewSelectedMedia();
+        closeModal('postModal');
+      } catch (err) {
+        console.error(err);
+        alert('发布失败：' + (err.message || '请稍后再试'));
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '提交审核';
+      }
+    }
+
+    function drawMoonOnCanvas(ctx, cx, cy, r) {
+      ctx.save();
+      const glow = ctx.createRadialGradient(cx, cy, r * 0.4, cx, cy, r * 1.45);
+      glow.addColorStop(0, 'rgba(255, 212, 121, 0.4)');
+      glow.addColorStop(1, 'rgba(255, 212, 121, 0)');
+      ctx.fillStyle = glow;
+      ctx.beginPath(); ctx.arc(cx, cy, r * 1.45, 0, Math.PI * 2); ctx.fill();
+
+      const grad = ctx.createRadialGradient(cx - r * 0.25, cy - r * 0.25, r * 0.1, cx, cy, r);
+      grad.addColorStop(0, '#fff9de'); grad.addColorStop(0.6, '#ffd479'); grad.addColorStop(1, '#ff7b29');
+      ctx.fillStyle = grad;
+      ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+    }
+
+    function wrapText(ctx, text, x, y, maxWidth, lineHeight, maxLines) {
+      const chars = Array.from(text || '');
+      let line = '', currentY = y, linesCount = 0;
+      for (let i = 0; i < chars.length; i++) {
+        const testLine = line + chars[i];
+        if (ctx.measureText(testLine).width > maxWidth && line !== '') {
+          linesCount++;
+          if (maxLines && linesCount >= maxLines) {
+            ctx.fillText(line.slice(0, -1) + '…', x, currentY);
+            return currentY + lineHeight;
+          }
+          ctx.fillText(line, x, currentY);
+          line = chars[i];
+          currentY += lineHeight;
+        } else {
+          line = testLine;
+        }
+      }
+      if (line) { ctx.fillText(line, x, currentY); currentY += lineHeight; }
+      return currentY;
+    }
+
+    function buildQrCanvas(url, size) {
+      return new Promise(resolve => {
+        const holder = document.getElementById('hiddenQrHolder');
+        holder.innerHTML = '';
+        new QRCode(holder, { text: url, width: size, height: size, colorDark: '#2b060c', colorLight: '#ffffff', correctLevel: QRCode.CorrectLevel.M });
+        setTimeout(() => {
+          const canvas = holder.querySelector('canvas');
+          const img = holder.querySelector('img');
+          if (canvas) return resolve(canvas);
+          if (img) {
+            const c = document.createElement('canvas');
+            c.width = size; c.height = size;
+            c.getContext('2d').drawImage(img, 0, 0, size, size);
+            return resolve(c);
+          }
+          resolve(null);
+        }, 60);
+      });
+    }
+
+    function loadImageSafe(url) {
+      return new Promise(resolve => {
+        if (!url) return resolve(null);
+        const img = new Image();
+        img.crossOrigin = 'anonymous';
+        img.onload = () => resolve(img);
+        img.onerror = () => resolve(null);
+        img.src = url;
+      });
+    }
+
+    let activePosterPost = null;
+    let activePosterImageUrl = '';
+    let extractedVideoFrameUrl = '';
+    let activeVideoDuration = 10;
+    let frameSeekTimer = null;
+    let posterDrawSeq = 0;
+
+    function extractPostImages(post) {
+      const urls = [];
+      const pushUrl = (u) => {
+        if (!u || typeof u !== 'string') return;
+        const clean = u.trim();
+        if (!clean) return;
+        if (!urls.includes(clean)) urls.push(clean);
+      };
+      if (Array.isArray(post.image_urls)) {
+        post.image_urls.forEach(pushUrl);
+      } else if (typeof post.image_urls === 'string' && post.image_urls.trim()) {
+        const s = post.image_urls.trim();
+        if (s.startsWith('[')) {
+          try {
+            const parsed = JSON.parse(s);
+            if (Array.isArray(parsed)) parsed.forEach(pushUrl);
+            else pushUrl(s);
+          } catch (_) {
+            s.split(/[,\s]+/).forEach(pushUrl);
+          }
+        } else {
+          s.split(/[,\s]+/).forEach(pushUrl);
         }
       }
       if (post.image_url) {
@@ -1184,6 +1713,7 @@
           try {
             const parsed = JSON.parse(post.image_url);
             if (Array.isArray(parsed)) parsed.forEach(pushUrl);
+            else pushUrl(post.image_url);
           } catch (_) {
             pushUrl(post.image_url);
           }
@@ -1301,7 +1831,7 @@
         if (!activePosterPost || !activePosterPost.video_url) return;
         const res = await extractFrameFromVideoUrl(activePosterPost.video_url, sec);
         if (res.duration) {
-          activeVideoDuration = res.duration;
+          activeVideoDuration = frameRes.duration;
           const rangeEl = document.getElementById('videoFrameRange');
           if (rangeEl) rangeEl.max = String(Math.max(1, Math.floor(activeVideoDuration * 10) / 10));
         }
@@ -1499,7 +2029,7 @@
         const frameRes = await extractFrameFromVideoUrl(post.video_url, 0.5);
         if (activePosterPost !== post) return;
         if (frameRes.duration) {
-          activeVideoDuration = frameRes.duration;
+          activeVideoDuration = res.duration;
           if (rangeEl) rangeEl.max = String(Math.max(1, Math.floor(activeVideoDuration * 10) / 10));
         }
         if (frameRes.dataUrl) {
