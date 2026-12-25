@@ -976,15 +976,24 @@
   <div id="posterModal" class="modal-backdrop" onclick="backdropClose(event, 'posterModal')">
     <div class="modal">
       <div class="modal-header">
-        <h2>分享海报</h2>
+        <h2>分享海报 &amp; 一键转发</h2>
         <button class="close-btn" onclick="closeModal('posterModal')">&times;</button>
       </div>
       <div id="posterPreviewBox">
+        <div id="posterImagePicker" style="display:none; margin-bottom:8px; text-align:left;">
+          <div style="font-size:0.74rem; color:var(--gold); font-weight:700; margin-bottom:5px;">选择海报配图（可点选切换用户上传的图片）：</div>
+          <div id="posterImageThumbs" style="display:flex; gap:6px; overflow-x:auto; padding-bottom:4px;"></div>
+        </div>
         <canvas id="posterCanvas" width="840" height="1180"></canvas>
         <div id="hiddenQrHolder" style="display:none;"></div>
-        <div class="two-col-btns">
-          <button class="btn btn-gold" onclick="downloadPoster()">下载 PNG</button>
-          <button class="btn btn-dark" onclick="closeModal('posterModal')">关闭</button>
+        <div id="posterShareLinkBox" class="addr-box" style="margin-top:6px; margin-bottom:8px; text-align:left;"></div>
+        <div class="two-col-btns" style="margin-top:0;">
+          <button class="btn btn-tg" onclick="sharePosterToTelegram()">一键转发到 TG</button>
+          <button class="btn btn-gold" onclick="copyPosterShareTextAndLink()">一键复制链接+文案</button>
+        </div>
+        <div class="two-col-btns" style="margin-top:6px;">
+          <button class="btn btn-dark" onclick="sharePosterSystemOrPlatforms()">转发到其他平台</button>
+          <button class="btn btn-dark" onclick="downloadPoster()">下载 PNG</button>
         </div>
       </div>
     </div>
@@ -1657,10 +1666,96 @@
       });
     }
 
-    async function generatePoster(postId) {
-      const post = postsCache.find(p => p.id === postId);
-      if (!post) return;
-      document.getElementById('posterModal').classList.add('show');
+    let activePosterPost = null;
+    let activePosterImageUrl = '';
+
+    function extractPostImages(post) {
+      if (!post) return [];
+      const urls = [];
+      const pushUrl = u => {
+        if (typeof u === 'string') {
+          const s = u.trim();
+          if (s && !urls.includes(s)) urls.push(s);
+        }
+      };
+      if (Array.isArray(post.image_urls)) {
+        post.image_urls.forEach(pushUrl);
+      } else if (typeof post.image_urls === 'string' && post.image_urls.trim()) {
+        try {
+          const parsed = JSON.parse(post.image_urls);
+          if (Array.isArray(parsed)) parsed.forEach(pushUrl);
+        } catch (_) {
+          post.image_urls.split(/[,\n\s]+/).forEach(pushUrl);
+        }
+      }
+      if (post.image_url) {
+        if (typeof post.image_url === 'string' && post.image_url.trim().startsWith('[')) {
+          try {
+            const parsed = JSON.parse(post.image_url);
+            if (Array.isArray(parsed)) parsed.forEach(pushUrl);
+          } catch (_) {
+            pushUrl(post.image_url);
+          }
+        } else {
+          pushUrl(post.image_url);
+        }
+      }
+      return urls;
+    }
+
+    function buildPostShareUrl(post) {
+      try {
+        const base = new URL(SITE_URL);
+        if (post && post.id !== undefined && post.id !== null) {
+          base.searchParams.set('post', String(post.id));
+        }
+        return base.toString();
+      } catch (_) {
+        return SITE_URL;
+      }
+    }
+
+    function buildPostShareText(post) {
+      if (!post) return SITE_URL;
+      const lines = [`【${SITE_NAME}】${post.title || ''}`.trim()];
+      if (post.content) lines.push(String(post.content).trim());
+      const tg = cleanTg(post.telegram);
+      const wa = cleanWa(post.whatsapp);
+      const contacts = [];
+      if (tg) contacts.push(`TG: @${tg}`);
+      if (wa) contacts.push(`WA: ${wa}`);
+      if (contacts.length) lines.push(contacts.join(' | '));
+      lines.push(`直达链接：${buildPostShareUrl(post)}`);
+      return lines.join('\n');
+    }
+
+    function renderPosterImageSelector(post, selectedUrl) {
+      const picker = document.getElementById('posterImagePicker');
+      const thumbsBox = document.getElementById('posterImageThumbs');
+      const imgs = extractPostImages(post);
+      if (!picker || !thumbsBox) return;
+      if (imgs.length <= 1) {
+        picker.style.display = 'none';
+        thumbsBox.innerHTML = '';
+        return;
+      }
+      picker.style.display = 'block';
+      thumbsBox.innerHTML = imgs.map((u, idx) => {
+        const active = u === selectedUrl;
+        return `<img src="${escapeHtml(u)}" crossorigin="anonymous" onclick="selectPosterImage(${idx})" style="width:54px; height:54px; object-fit:cover; border-radius:8px; cursor:pointer; flex-shrink:0; border:2px solid ${active ? '#ffd479' : 'rgba(255,255,255,0.2)'};" alt="配图${idx + 1}" />`;
+      }).join('');
+    }
+
+    async function selectPosterImage(idx) {
+      if (!activePosterPost) return;
+      const imgs = extractPostImages(activePosterPost);
+      if (!imgs[idx]) return;
+      activePosterImageUrl = imgs[idx];
+      renderPosterImageSelector(activePosterPost, activePosterImageUrl);
+      await drawPosterCanvas(activePosterPost, activePosterImageUrl);
+    }
+
+    async function drawPosterCanvas(post, chosenImageUrl) {
       const canvas = document.getElementById('posterCanvas');
       const ctx = canvas.getContext('2d');
       const W = canvas.width, H = canvas.height;
@@ -1680,7 +1775,7 @@
       ctx.beginPath(); ctx.moveTo(56, 166); ctx.lineTo(W - 56, 166); ctx.stroke();
 
       let cursorY = 205;
-      const postImg = await loadImageSafe(post.image_url);
+      const postImg = await loadImageSafe(chosenImageUrl);
       if (postImg) {
         const boxW = W - 112, boxH = 380;
         const scale = Math.max(boxW / postImg.width, boxH / postImg.height);
@@ -1711,8 +1806,9 @@
       ctx.fillStyle = 'rgba(255, 255, 255, 0.08)';
       ctx.beginPath(); ctx.roundRect(56, footerY, W - 112, 156, 20); ctx.fill();
 
+      const shareUrl = buildPostShareUrl(post);
       const qrSize = 120;
-      const qrCanvas = await buildQrCanvas(SITE_URL, qrSize);
+      const qrCanvas = await buildQrCanvas(shareUrl, qrSize);
       if (qrCanvas) {
         ctx.fillStyle = '#ffffff';
         ctx.beginPath(); ctx.roundRect(74, footerY + 18, qrSize + 12, qrSize + 12, 10); ctx.fill();
@@ -1722,9 +1818,86 @@
       ctx.fillStyle = '#ffffff'; ctx.font = 'bold 28px sans-serif';
       ctx.fillText(`${SITE_NAME}官方网站`, 222, footerY + 64);
       ctx.fillStyle = '#f5c6cc'; ctx.font = '20px sans-serif';
-      ctx.fillText('长按识别二维码进入官网', 222, footerY + 102);
+      ctx.fillText('长按识别二维码进入详情', 222, footerY + 102);
       ctx.fillStyle = '#d69ea6'; ctx.font = '18px sans-serif';
-      ctx.fillText(SITE_URL.slice(0, 42), 222, footerY + 132);
+      ctx.fillText(shareUrl.slice(0, 44), 222, footerY + 132);
+    }
+
+    async function generatePoster(postId) {
+      const post = postsCache.find(p => String(p.id) === String(postId));
+      if (!post) return;
+      activePosterPost = post;
+      const imgs = extractPostImages(post);
+      activePosterImageUrl = imgs[0] || '';
+
+      const linkBox = document.getElementById('posterShareLinkBox');
+      if (linkBox) linkBox.textContent = `分享链接：${buildPostShareUrl(post)}`;
+
+      renderPosterImageSelector(post, activePosterImageUrl);
+      document.getElementById('posterModal').classList.add('show');
+      await drawPosterCanvas(post, activePosterImageUrl);
+    }
+
+    function sharePosterToTelegram() {
+      if (!activePosterPost) return;
+      const shareUrl = buildPostShareUrl(activePosterPost);
+      const shareText = `【${SITE_NAME}】${activePosterPost.title || ''}${activePosterPost.telegram ? ' | TG: @' + cleanTg(activePosterPost.telegram) : ''}`;
+      const tgShareHref = `https://t.me/share/url?url=${encodeURIComponent(shareUrl)}&text=${encodeURIComponent(shareText)}`;
+
+      const tgWebApp = window.Telegram && window.Telegram.WebApp;
+      if (tgWebApp && typeof tgWebApp.openTelegramLink === 'function') {
+        tgWebApp.openTelegramLink(tgShareHref);
+        return;
+      }
+      window.open(tgShareHref, '_blank', 'noopener');
+    }
+
+    function copyPosterShareTextAndLink() {
+      if (!activePosterPost) return;
+      const fullText = buildPostShareText(activePosterPost);
+      navigator.clipboard?.writeText(fullText).then(() => {
+        alert('已复制分享链接与文案，可直接粘贴发送给朋友或发到各大平台！');
+      }).catch(() => {
+        prompt('请手动复制以下分享链接与文案：', fullText);
+      });
+    }
+
+    async function sharePosterSystemOrPlatforms() {
+      if (!activePosterPost) return;
+      const shareUrl = buildPostShareUrl(activePosterPost);
+      const shareText = buildPostShareText(activePosterPost);
+      const canvas = document.getElementById('posterCanvas');
+
+      try {
+        if (navigator.share && canvas && typeof canvas.toBlob === 'function') {
+          const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
+          if (blob) {
+            const file = new File([blob], `大月亮海报_${Date.now()}.png`, { type: 'image/png' });
+            const sharePayload = {
+              title: activePosterPost.title || SITE_NAME,
+              text: shareText,
+              url: shareUrl,
+              files: [file]
+            };
+            if (!navigator.canShare || navigator.canShare({ files: [file] })) {
+              await navigator.share(sharePayload);
+              return;
+            }
+          }
+        }
+        if (navigator.share) {
+          await navigator.share({
+            title: activePosterPost.title || SITE_NAME,
+            text: shareText,
+            url: shareUrl
+          });
+          return;
+        }
+      } catch (err) {
+        if (err && err.name === 'AbortError') return;
+      }
+
+      copyPosterShareTextAndLink();
     }
 
     function downloadPoster() {
@@ -1740,7 +1913,16 @@
     parseTelegramAuthFromHash();
     maybeShowWelcomeModal();
     loadAds();
-    loadPosts();
+    loadPosts().then(() => {
+      try {
+        const params = new URLSearchParams(window.location.search);
+        const targetPostId = params.get('post');
+        if (targetPostId) {
+          const matched = postsCache.find(p => String(p.id) === String(targetPostId));
+          if (matched) openPostDetail(matched.id);
+        }
+      } catch (_) {}
+    });
   </script>
 </body>
 </html>
