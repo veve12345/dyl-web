@@ -415,6 +415,22 @@
       font-weight: 800;
     }
 
+
+    /* 独立 SEO 链接样式：保持与原卡片完全一致 */
+    a.grab-cover-link {
+      display: block;
+      text-decoration: none;
+      color: inherit;
+    }
+    a.post-text-link {
+      text-decoration: none;
+      color: inherit;
+      display: block;
+    }
+    a.post-text-link:hover .post-title {
+      color: var(--gold);
+    }
+
     /* Grab 风格双排卡片流 */
     .feed-grid {
       display: grid;
@@ -1499,6 +1515,7 @@
       if (wa) {
         actionButtons.push(`<a class="btn btn-wa" href="https://wa.me/${escapeHtml(wa)}" target="_blank" rel="noopener">联系 WA</a>`);
       }
+      actionButtons.push(`<a class="btn btn-dark" href="/post/${encodeURIComponent(String(post.id))}">独立页面</a>`);
       actionButtons.push(`<button class="btn btn-poster" onclick="closeModal('postDetailModal'); generatePoster('${escapeHtml(String(post.id))}');">生成海报</button>`);
       document.getElementById('detailActionsBox').innerHTML = actionButtons.join('');
 
@@ -1544,19 +1561,20 @@
           ? '<span class="grab-top-badge">广告</span>'
           : `<span class="grab-top-badge">${escapeHtml(catDisplay)}</span>`;
 
+        const postSeoHref = `/post/${encodeURIComponent(String(post.id))}`;
         const coverHtml = post.image_url
-          ? `<div class="grab-cover" onclick="openPostDetail('${escapeHtml(String(post.id))}')">
+          ? `<a class="grab-cover grab-cover-link" href="${postSeoHref}">
                <img src="${escapeHtml(post.image_url)}" crossorigin="anonymous" loading="lazy" alt="${escapeHtml(post.title)}" />
                ${topCornerTag}
                ${promoTag}
-             </div>`
-          : `<div class="grab-cover" onclick="openPostDetail('${escapeHtml(String(post.id))}')">
+             </a>`
+          : `<a class="grab-cover grab-cover-link" href="${postSeoHref}">
                <div class="grab-cover-placeholder">
                  <span>🌙 ${escapeHtml(SITE_NAME)}</span>
                </div>
                ${topCornerTag}
                ${promoTag}
-             </div>`;
+             </a>`;
 
         const rawSummary = (post.content || '').replace(/\s+/g, ' ').trim();
         const shortSummary = rawSummary.length > 40 ? rawSummary.slice(0, 40) + '…' : rawSummary;
@@ -1569,15 +1587,17 @@
                 ${post.is_pinned ? '<span class="badge badge-pin">置顶</span>' : ''}
                 <span class="badge badge-cat">${escapeHtml(catDisplay)}</span>
               </div>
-              <h3 class="post-title" onclick="openPostDetail('${escapeHtml(String(post.id))}')">${escapeHtml(post.title)}</h3>
-              <p class="post-summary" onclick="openPostDetail('${escapeHtml(String(post.id))}')">${escapeHtml(shortSummary || '点击查看详情')}</p>
+              <a class="post-text-link" href="${postSeoHref}">
+                <h3 class="post-title">${escapeHtml(post.title)}</h3>
+                <p class="post-summary">${escapeHtml(shortSummary || '点击查看详情')}</p>
+              </a>
               <div class="grab-meta-row">
                 <span>${tg ? 'TG @' + escapeHtml(tg) : '已认证入驻'}</span>
                 <span class="grab-meta-sub">${escapeHtml(shortDate)}</span>
               </div>
             </div>
             <div class="post-actions">
-              <button class="btn btn-dark" onclick="openPostDetail('${escapeHtml(String(post.id))}')">详情</button>
+              <a class="btn btn-dark" href="${postSeoHref}">详情</a>
               ${tg ? `<a class="btn btn-tg" href="https://t.me/${escapeHtml(tg)}" target="_blank" rel="noopener">TG</a>` : ''}
               ${wa ? `<a class="btn btn-wa" href="https://wa.me/${escapeHtml(wa)}" target="_blank" rel="noopener">WA</a>` : ''}
               <button class="btn btn-poster" onclick="generatePoster('${escapeHtml(String(post.id))}')">海报</button>
@@ -1761,7 +1781,7 @@
       try {
         const base = new URL(SITE_URL);
         if (post && post.id !== undefined && post.id !== null) {
-          base.searchParams.set('post', String(post.id));
+          return `${base.origin}/post/${encodeURIComponent(String(post.id))}`;
         }
         return base.toString();
       } catch (_) {
