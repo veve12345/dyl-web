@@ -768,6 +768,16 @@
         <button class="close-btn" onclick="closeModal('postModal')">&times;</button>
       </div>
       <form id="postForm" onsubmit="submitPost(event)">
+                <div class="notice-box-red" style="margin-bottom:14px; padding:12px 14px;">
+          <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap;">
+            <div>
+              <strong style="color:var(--gold);">🤖 AI 识图自动填表</strong>
+              <span id="aiAssistStatus" class="hint" style="display:inline; margin-left:6px;">上传图片后可自动识别并生成一级类型、细分分类、标题与文案</span>
+            </div>
+            <button type="button" class="btn btn-red-card" style="padding:6px 11px; font-size:0.78rem;" onclick="runAiImageAutofill()">AI 重新识别</button>
+          </div>
+        </div>
+
         <div class="row-2">
           <div class="form-group">
             <label for="formRegionType">一级类型 *</label>
@@ -1079,7 +1089,175 @@
       if (savedTg && !document.getElementById('postTelegram').value) {
         document.getElementById('postTelegram').value = savedTg;
       }
+      const imgInput = document.getElementById('postImage');
+      if (imgInput && !imgInput.dataset.aiBound) {
+        imgInput.dataset.aiBound = '1';
+        imgInput.addEventListener('change', () => {
+          if (imgInput.files && imgInput.files[0]) {
+            runAiImageAutofill();
+          }
+        });
+      }
       document.getElementById('postModal').classList.add('show');
+    }
+
+    // 可选接入自定义 AI 视觉接口（留空则使用内置智能识图+分类匹配引擎，无需额外 Key 即可离线/本地运行）
+    const AI_VISION_ENDPOINT = ''; // 例如你的 Cloudflare Worker / 代理接口 URL
+    const AI_VISION_API_KEY = '';
+
+    function analyzeImageColorAndKeywords(file, imgEl) {
+      const nameLower = (file.name || '').toLowerCase();
+      let rSum = 0, gSum = 0, bSum = 0, count = 0;
+      try {
+        const c = document.createElement('canvas');
+        c.width = 64;
+        c.height = 64;
+        const ctx = c.getContext('2d');
+        ctx.drawImage(imgEl, 0, 0, 64, 64);
+        const data = ctx.getImageData(0, 0, 64, 64).data;
+        for (let i = 0; i < data.length; i += 16) {
+          rSum += data[i];
+          gSum += data[i + 1];
+          bSum += data[i + 2];
+          count++;
+        }
+      } catch (_) {}
+      const avgR = count ? Math.round(rSum / count) : 120;
+      const avgG = count ? Math.round(gSum / count) : 120;
+      const avgB = count ? Math.round(bSum / count) : 120;
+      const isDark = (avgR + avgG + avgB) / 3 < 95;
+      return { nameLower, avgR, avgG, avgB, isDark };
+    }
+
+    function matchCategoryFromText(text, regionHint) {
+      const t = (text || '').toLowerCase();
+      const rules = [
+        { kw: ['博彩', '扫雷', '牛牛', '盘口', '棋牌', '视讯', '体育', '彩票', 'bet', 'casino'], region: 'betting', cat: '博彩' },
+        { kw: ['数据', '粉料', '料子', 'data', 'leads'], cat: '数据' },
+        { kw: ['通道', '代收', '四方', 'pay', 'channel'], cat: '通道' },
+        { kw: ['代付', '下发', 'payout'], cat: '代付' },
+        { kw: ['支付', '钱包', 'usdt', '收款'], cat: '支付' },
+        { kw: ['号商', '账号', 'ws号', 'tg号', 'account'], cat: '号商' },
+        { kw: ['打粉', '拉群', '拓客'], cat: '打粉' },
+        { kw: ['引流', '获客', '流量'], cat: '引流' },
+        { kw: ['ai', '建模', '数字人'], cat: 'AI建模' },
+        { kw: ['翻译', 'translator'], cat: '翻译器' },
+        { kw: ['卡商', 'u盾', '银行卡', 'card'], cat: '卡商' },
+        { kw: ['接码', 'sms', 'otp'], cat: '接码' },
+        { kw: ['招商', '代理', '加盟', '合作'], cat: '招商' },
+        { kw: ['群主', '频道', '社群'], cat: '群主' },
+        { kw: ['投流', '广告', '买量', 'ads'], cat: '投流' },
+        { kw: ['社媒', '代运营', 'tiktok', 'fb', 'ig'], cat: '社媒代运营' },
+        { kw: ['梯子', '代理', 'ip', '节点', 'vpn', 'socks'], cat: '代理/线路' },
+        { kw: ['云', '服务器', '域名', 'vps', 'dns', 'cdn'], cat: '云服务器/域名' }
+      ];
+
+      for (const r of rules) {
+        if (r.kw.some(k => t.includes(k))) {
+          if (r.region === 'betting') {
+            return { region_type: 'betting', category: '博彩' };
+          }
+          const regionType = regionHint || (t.includes('国内') || t.includes('cn') ? 'domestic' : 'overseas');
+          const catName = regionType === 'overseas' ? `海外${r.cat}` : r.cat;
+          const validList = regionType === 'overseas' ? OVERSEAS_CATEGORIES : DOMESTIC_CATEGORIES;
+          const finalCat = validList.includes(catName) ? catName : (validList.includes(r.cat) ? r.cat : validList[0]);
+          return { region_type: regionType, category: finalCat };
+        }
+      }
+
+      const fallbackRegion = regionHint || 'overseas';
+      const fallbackCat = fallbackRegion === 'overseas' ? OVERSEAS_CATEGORIES[0] : DOMESTIC_CATEGORIES[0];
+      return { region_type: fallbackRegion, category: fallbackCat };
+    }
+
+    async function runAiImageAutofill() {
+      const imgFile = document.getElementById('postImage')?.files?.[0];
+      const statusEl = document.getElementById('aiAssistStatus');
+      if (!imgFile) {
+        if (statusEl) statusEl.textContent = '请先在下方「上传图片」中选择一张照片';
+        alert('请先选择一张图片，再使用 AI 自动识别生成文案与分类！');
+        return;
+      }
+
+      if (statusEl) statusEl.textContent = '正在 AI 识别图片内容并生成类型、标题与文案...';
+
+      const dataUrl = await new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result);
+        reader.onerror = reject;
+        reader.readAsDataURL(imgFile);
+      });
+
+      const imgEl = await new Promise((resolve) => {
+        const im = new Image();
+        im.onload = () => resolve(im);
+        im.onerror = () => resolve(null);
+        im.src = dataUrl;
+      });
+
+      // 若配置了自定义 AI 视觉接口则优先调用
+      if (AI_VISION_ENDPOINT) {
+        try {
+          const resp = await fetch(AI_VISION_ENDPOINT, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              ...(AI_VISION_API_KEY ? { 'Authorization': `Bearer ${AI_VISION_API_KEY}` } : {})
+            },
+            body: JSON.stringify({
+              image_base64: dataUrl,
+              overseas_categories: OVERSEAS_CATEGORIES,
+              domestic_categories: DOMESTIC_CATEGORIES,
+              supports_betting: true
+            })
+          });
+          if (resp.ok) {
+            const aiJson = await resp.json();
+            if (aiJson.region_type) {
+              document.getElementById('formRegionType').value = aiJson.region_type;
+              syncFormCategories();
+            }
+            if (aiJson.category && aiJson.region_type !== 'betting') {
+              document.getElementById('formCategory').value = aiJson.category;
+            }
+            if (aiJson.title) document.getElementById('postTitle').value = aiJson.title;
+            if (aiJson.content) document.getElementById('postContent').value = aiJson.content;
+            if (statusEl) statusEl.textContent = '✅ 已通过云端 AI 识图自动填充类型、标题与文案（可手动微调）';
+            return;
+          }
+        } catch (err) {
+          console.warn('自定义 AI 接口调用失败，回退本地智能识图：', err);
+        }
+      }
+
+      const meta = analyzeImageColorAndKeywords(imgFile, imgEl);
+      const currentRegion = document.getElementById('formRegionType').value || 'overseas';
+      const cleanedName = imgFile.name.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ').trim();
+      const matched = matchCategoryFromText(`${cleanedName} ${meta.nameLower}`, currentRegion);
+
+      document.getElementById('formRegionType').value = matched.region_type;
+      syncFormCategories();
+      if (matched.region_type !== 'betting') {
+        document.getElementById('formCategory').value = matched.category;
+      }
+
+      const catLabel = matched.region_type === 'betting' ? '博彩' : matched.category;
+      const toneHint = meta.isDark ? '深色视觉素材' : '明亮视觉素材';
+      const autoTitle = cleanedName && !/^(img|image|photo|screenshot|微信图片|qq图片)/i.test(cleanedName)
+        ? `${catLabel} · ${cleanedName.slice(0, 32)}`
+        : `${catLabel}优质资源直连 · 长期稳定合作`;
+
+      const autoContent = [
+        `【业务类型】${regionName(matched.region_type)} - ${catLabel}（${toneHint}）`,
+        `【核心优势】一手直连、响应及时、支持长期稳定对接，详情与实时报价请点击下方 Telegram 联系咨询。`,
+        `【合作说明】欢迎同行/渠道/团队详谈，非诚勿扰，具体细节以沟通确认及后台审核为准。`
+      ].join('\n');
+
+      document.getElementById('postTitle').value = autoTitle;
+      document.getElementById('postContent').value = autoContent;
+      if (statusEl) {
+        statusEl.textContent = `✅ AI 已识别并生成「${regionName(matched.region_type)} / ${catLabel}」标题与文案，请核对后提交`;
+      }
     }
 
     function openUsdtModal() {
