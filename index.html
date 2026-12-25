@@ -734,7 +734,7 @@
           <span class="panel-title" style="margin-bottom:0;">💎 USDT 收款（<strong id="usdtChainText" style="color:#fff;">TRC20</strong>）</span>
           <span class="panel-desc" id="usdtNoteText">转后联系客服核对</span>
         </div>
-        <span id="usdtAddrText" class="addr-box">TYourUSDTAddressHerePleaseReplace</span>
+        <span id="usdtAddrText" class="addr-box">TAAaNkhFheJye1AyjGXTEnPY1W7qSp2ArK</span>
         <div class="two-col-btns">
           <button class="btn btn-dark" onclick="copyUsdtAddress()">复制地址</button>
           <button class="btn btn-gold" onclick="openSupportModal()">联系客服</button>
@@ -894,7 +894,7 @@
       <div class="notice-box">
         <p style="margin-bottom:6px;"><strong>网络：</strong><span id="modalUsdtChain" style="color:var(--gold);">TRC20</span></p>
         <p style="margin-bottom:4px;"><strong>收款地址：</strong></p>
-        <span id="modalUsdtAddr" class="addr-box">TYourUSDTAddressHerePleaseReplace</span>
+        <span id="modalUsdtAddr" class="addr-box">TAAaNkhFheJye1AyjGXTEnPY1W7qSp2ArK</span>
         <p class="hint" style="margin-top:6px;">转账后请保存 TxID 或截图联系客服核对，确认后开通置顶/推广位。</p>
       </div>
       <div class="two-col-btns">
@@ -941,8 +941,7 @@
         免费入驻咨询、置顶开通或 USDT 入款核对，请联系官方客服：
       </p>
       <div style="display:grid; gap:8px;">
-        <a id="csTgLink" class="btn btn-tg" href="#" target="_blank" rel="noopener">Telegram 在线客服</a>
-        <a id="csWaLink" class="btn btn-wa" href="#" target="_blank" rel="noopener">WhatsApp 在线客服</a>
+        <a id="csTgLink" class="btn btn-tg" href="#" target="_blank" rel="noopener">Telegram 在线客服（@zhilin1818）</a>
       </div>
     </div>
   </div>
@@ -971,10 +970,9 @@
     const SITE_NAME = '大月亮';
     const SITE_URL = 'https://www.dayueliangjiejie.com/';
     const TG_BOT_USERNAME = 'dayueliangjiejie_bot';
-    const SUPPORT_TELEGRAM = 'your_cs_username';
-    const SUPPORT_WHATSAPP = '60123456789';
+    const SUPPORT_TELEGRAM = 'zhilin1818';
     const USDT_NETWORK = 'TRC20';
-    const USDT_ADDRESS = 'TYourUSDTAddressHerePleaseReplace';
+    const USDT_ADDRESS = 'TAAaNkhFheJye1AyjGXTEnPY1W7qSp2ArK';
 
     const OVERSEAS_CATEGORIES = [
       '海外数据', '海外通道', '海外号商', '海外盘口搭建',
@@ -999,7 +997,6 @@
     let connectedTgUser = null;
 
     document.getElementById('csTgLink').href = `https://t.me/${cleanTg(SUPPORT_TELEGRAM)}`;
-    document.getElementById('csWaLink').href = `https://wa.me/${cleanWa(SUPPORT_WHATSAPP)}?text=${encodeURIComponent('你好，我想咨询「大月亮」免费入驻 / 置顶广告 / USDT 入款核对')}`;
     document.getElementById('usdtChainText').textContent = USDT_NETWORK;
     document.getElementById('usdtAddrText').textContent = USDT_ADDRESS;
     document.getElementById('modalUsdtChain').textContent = USDT_NETWORK;
@@ -1126,7 +1123,7 @@
     }
 
     function copyUsdtAddress() {
-      if (!USDT_ADDRESS || USDT_ADDRESS === 'TYourUSDTAddressHerePleaseReplace') {
+      if (!USDT_ADDRESS) {
         alert('请先在代码配置区填写你的真实 USDT 收款地址！');
         return;
       }
