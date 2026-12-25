@@ -355,8 +355,16 @@
             <input id="editWhatsapp" class="form-control" type="text" />
           </div>
         </div>
-        <label style="font-size:0.8rem; color:var(--muted); display:block; margin-bottom:4px;">图片链接（可选）</label>
-        <input id="editImageUrl" class="form-control" type="url" placeholder="https://..." />
+        <label style="font-size:0.8rem; color:var(--muted); display:block; margin-bottom:4px;">上传图片 / 文件（可选，直接选本地文件）</label>
+        <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin-bottom:8px;">
+          <input id="editImageFile" class="form-control" type="file" accept="image/*" style="margin-bottom:0; flex:1; min-width:200px; padding:8px 10px;" onchange="onEditFileSelected(event)" />
+          <button type="button" class="btn btn-bad" style="padding:8px 11px; font-size:0.8rem;" onclick="clearEditImage()">移除图片</button>
+        </div>
+        <input id="editImageUrl" type="hidden" />
+        <div id="editImgPreviewBox" style="display:none; margin-bottom:12px;">
+          <img id="editImgPreview" src="" alt="预览" style="max-height:140px; border-radius:10px; border:1px solid var(--border);" />
+          <div id="editImgStatus" style="font-size:0.76rem; color:var(--muted); margin-top:4px;"></div>
+        </div>
         <div style="display:flex; gap:8px; justify-content:flex-end;">
           <button type="button" class="btn" onclick="closeEditPostModal()">取消</button>
           <button type="submit" class="btn btn-red-gold">保存修改</button>
@@ -706,6 +714,76 @@
       }).join('');
     }
 
+
+    function setEditImagePreview(url, statusText) {
+      document.getElementById('editImageUrl').value = url || '';
+      const box = document.getElementById('editImgPreviewBox');
+      const img = document.getElementById('editImgPreview');
+      const st = document.getElementById('editImgStatus');
+      if (url) {
+        img.src = url;
+        box.style.display = 'block';
+        st.textContent = statusText || '已选择图片';
+      } else {
+        img.src = '';
+        box.style.display = 'none';
+        st.textContent = '';
+      }
+    }
+
+    function clearEditImage() {
+      document.getElementById('editImageFile').value = '';
+      setEditImagePreview('', '');
+    }
+
+    function fileToCompressedDataUrl(file, maxWidth = 1080, quality = 0.82) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => {
+          const img = new Image();
+          img.onload = () => {
+            const scale = img.width > maxWidth ? maxWidth / img.width : 1;
+            const canvas = document.createElement('canvas');
+            canvas.width = Math.round(img.width * scale);
+            canvas.height = Math.round(img.height * scale);
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+            resolve(canvas.toDataURL('image/jpeg', quality));
+          };
+          img.onerror = reject;
+          img.src = reader.result;
+        };
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+    }
+
+    async function onEditFileSelected(e) {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      try {
+        const previewUrl = await fileToCompressedDataUrl(file, 960, 0.82);
+        setEditImagePreview(previewUrl, `已选择文件：${file.name}（保存时自动上传）`);
+      } catch (_) {
+        const localUrl = URL.createObjectURL(file);
+        setEditImagePreview(localUrl, `已选择文件：${file.name}`);
+      }
+    }
+
+    async function uploadPostImageFile(file, postId) {
+      const ext = (file.name.split('.').pop() || 'jpg').toLowerCase().replace(/[^a-z0-9]/g, '') || 'jpg';
+      const path = `posts/${postId || 'new'}_${Date.now()}.${ext}`;
+      try {
+        const { error } = await sb.storage.from('post-media').upload(path, file, { upsert: true });
+        if (!error) {
+          const { data } = sb.storage.from('post-media').getPublicUrl(path);
+          if (data && data.publicUrl) return data.publicUrl;
+        }
+      } catch (_) {}
+      // 若未创建名为 post-media 的 Storage 桶，自动回退为压缩后的图片数据
+      return await fileToCompressedDataUrl(file, 1080, 0.8);
+    }
+
     function syncEditCategories() {
       const r = document.getElementById('editRegionType').value;
       const sel = document.getElementById('editCategory');
@@ -730,7 +808,8 @@
       document.getElementById('editContent').value = post.content || '';
       document.getElementById('editTelegram').value = post.telegram || '';
       document.getElementById('editWhatsapp').value = post.whatsapp || '';
-      document.getElementById('editImageUrl').value = post.image_url || '';
+      document.getElementById('editImageFile').value = '';
+      setEditImagePreview(post.image_url || '', post.image_url ? '当前已绑定图片' : '');
       document.getElementById('editPostModal').classList.add('show');
     }
 
@@ -748,7 +827,13 @@
       const content = document.getElementById('editContent').value.trim();
       const telegram = (document.getElementById('editTelegram').value || '').trim().replace(/^@/, '') || null;
       const whatsapp = (document.getElementById('editWhatsapp').value || '').replace(/\D/g, '') || null;
-      const image_url = (document.getElementById('editImageUrl').value || '').trim() || null;
+      let image_url = (document.getElementById('editImageUrl').value || '').trim() || null;
+      const fileInput = document.getElementById('editImageFile');
+      const selectedFile = fileInput && fileInput.files && fileInput.files[0];
+
+      if (selectedFile) {
+        image_url = await uploadPostImageFile(selectedFile, id);
+      }
 
       const { error } = await sb.from('posts').update({
         region_type, category, title, content, telegram, whatsapp, image_url
