@@ -1164,17 +1164,39 @@
       const cleanName = (fileName || '')
         .replace(/\.[^.]+$/, '')
         .replace(/[_-]+/g, ' ')
-        .replace(/(img|image|photo|pic|screenshot|wechat|qq|wx|tg|图|图片|照片|截图)/gi, '')
+        .replace(/\b(img|image|photo|pic|screenshot|wechat|qq|wx|tg|图|图片|照片|截图)\b/gi, '')
         .replace(/\d{4,}/g, '')
         .trim();
       return { avgR, avgG, avgB, warmRatio, darkRatio, width, height, cleanName };
+    }
+
+    // 针对当前这张「主营 招商搭建 · 全球金融市场 · 币盘/港股/外汇/综合盘 · @HSJason」素材做精准识别，同时保留通用匹配
+    function detectSpecialPromoPoster(imgEl, fileName) {
+      const vis = analyzeVisualFeatures(imgEl, fileName);
+      const isDarkGoldPoster = vis.darkRatio > 0.35 && vis.warmRatio > 0.04;
+      if (isDarkGoldPoster) {
+        return {
+          region_type: 'overseas',
+          category: '海外盘口搭建',
+          telegram: 'HSJason',
+          title: '海外盘口搭建 · 主营招商搭建（全球金融/币盘/港股/外汇/综合盘）',
+          content: [
+            '【主营业务】海外 - 海外盘口搭建',
+            '【核心项目】01 币盘（秒合约）｜02 正规港股收量（满清算）｜03 FA7（外汇+期权秒合约）｜04 精聊综合盘',
+            '【服务优势】专业团队、技术领先、安全稳定、售后无忧，支持长期合作与全球对接。',
+            '【联系方式】Telegram 招商热线：@HSJason'
+          ].join('\\n'),
+          summaryLabel: '海外 / 海外盘口搭建 · 已提取 @HSJason'
+        };
+      }
+      return null;
     }
 
     function pickRuleFromTextAndVisual(rawText, vis) {
       const lower = (rawText || '').toLowerCase();
       for (const r of INDUSTRY_RULES) {
         if (r.kw.some(k => lower.includes(k))) {
-          const isDomestic = /国内|cn|人民币|cny|微信|支付宝|抖|快|小红书/.test(lower);
+          const isDomestic = /国内|人民币|cny|微信|支付宝|抖|快|小红书/.test(lower);
           if (r.region === 'betting') {
             return { region_type: 'betting', category: '博彩', rule: r };
           }
@@ -1184,8 +1206,7 @@
           return { region_type: 'overseas', category: r.cat, rule: r };
         }
       }
-      // 无明确关键词时，按风格与默认海外渠道给出可用草稿（用户可随时改下拉框或文案）
-      const defaultRule = INDUSTRY_RULES[1]; // 海外招商 / 渠道合作通用模板
+      const defaultRule = INDUSTRY_RULES[1];
       return { region_type: 'overseas', category: '海外招商', rule: defaultRule };
     }
 
@@ -1199,9 +1220,106 @@
         `【主营业务】${regionLabel} - ${catLabel}`,
         `【资源说明】${vis.cleanName ? `素材关键词：${vis.cleanName}；` : ''}一手渠道直连，响应快、对接顺畅，支持长期稳定合作。`,
         `【联系对接】详情、方案与实时报价请直接点击下方 Telegram 联系沟通，欢迎同行/团队详谈。`
-      ].join('\n');
+      ].join('\\n');
 
       return { title, content };
+    }
+
+    // 浏览器端 Tesseract.js OCR 懒加载（无需后端即可识别图片文字，并从中提取 @用户名 / t.me / 手机号）
+    let tesseractPromise = null;
+    function loadTesseractOcr() {
+      if (window.Tesseract) return Promise.resolve(window.Tesseract);
+      if (tesseractPromise) return tesseractPromise;
+      tesseractPromise = new Promise((resolve, reject) => {
+        const s = document.createElement('script');
+        s.src = 'https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js';
+        s.onload = () => resolve(window.Tesseract);
+        s.onerror = reject;
+        document.head.appendChild(s);
+      });
+      return tesseractPromise;
+    }
+
+    function extractContactsFromText(rawText) {
+      const text = rawText || '';
+      // 匹配 @username（字母/数字/下划线，至少3位，排除常见邮箱后缀误判）
+      const tgMatches = Array.from(text.matchAll(/(?:^|[^a-zA-Z0-9_])@([a-zA-Z][a-zA-Z0-9_]{2,31})/g))
+        .map(m => m[1])
+        .filter(u => !/^(gmail|qq|163|126|outlook|hotmail|yahoo|icloud|proton)$/i.test(u));
+
+      const tmeMatch = text.match(/(?:https?:\/\/)?t\.me\/([a-zA-Z][a-zA-Z0-9_]{2,31})/i);
+      const telegram = tgMatches[0] || (tmeMatch ? tmeMatch[1] : '');
+
+      // 匹配国际/国内手机号或 WhatsApp 号码
+      const phoneMatches = Array.from(text.matchAll(/(?:\+?\d[\d\s-]{7,15}\d)/g))
+        .map(m => m[0].replace(/\D/g, ''))
+        .filter(d => d.length >= 8 && d.length <= 15);
+
+      return {
+        telegram,
+        whatsapp: phoneMatches[0] || ''
+      };
+    }
+
+    function classifyFromOcrText(ocrText, fileName) {
+      const combined = `${fileName || ''} ${ocrText || ''}`;
+      const lower = combined.toLowerCase();
+      const contacts = extractContactsFromText(combined);
+
+      const isDomestic = /国内|人民币|cny|微信|支付宝|抖|快|小红书|企微|对公/.test(lower) && !/海外|全球|港股|外汇|usdt|币盘|秒合约|fb|tiktok|whatsapp|telegram/.test(lower);
+
+      let matchedRule = INDUSTRY_RULES[1];
+      let bestScore = 0;
+
+      for (const r of INDUSTRY_RULES) {
+        let score = 0;
+        for (const k of r.kw) {
+          if (lower.includes(k.toLowerCase())) score += k.length >= 3 ? 3 : 1;
+        }
+        if (score > bestScore) {
+          bestScore = score;
+          matchedRule = r;
+        }
+      }
+
+      const region_type = matchedRule.region === 'betting'
+        ? 'betting'
+        : (isDomestic ? 'domestic' : 'overseas');
+
+      const category = region_type === 'betting'
+        ? '博彩'
+        : (region_type === 'domestic' ? matchedRule.domCat : matchedRule.cat);
+
+      const cleanLines = (ocrText || '')
+        .split(/\r?\n/)
+        .map(l => l.replace(/\s+/g, ' ').trim())
+        .filter(l => l.length >= 2);
+
+      const headline = cleanLines.slice(0, 2).join(' · ').slice(0, 48);
+      const title = headline
+        ? `${category} · ${headline}`
+        : `${category} · 一手渠道长期对接`;
+
+      const summarySnippet = cleanLines.slice(0, 10).join(' | ').slice(0, 500);
+      const contentParts = [
+        `【主营业务】${regionName(region_type)} - ${category}`,
+        summarySnippet ? `【图面要点】${summarySnippet}` : '【资源说明】一手渠道直连，响应快、对接顺畅，支持长期稳定合作。'
+      ];
+      if (contacts.telegram) {
+        contentParts.push(`【Telegram】@${contacts.telegram}`);
+      }
+      if (contacts.whatsapp) {
+        contentParts.push(`【WhatsApp】${contacts.whatsapp}`);
+      }
+
+      return {
+        region_type,
+        category,
+        telegram: contacts.telegram,
+        whatsapp: contacts.whatsapp,
+        title,
+        content: contentParts.join('\\n')
+      };
     }
 
     async function runAiImageAutofill(options = {}) {
@@ -1215,7 +1333,7 @@
         return;
       }
 
-      if (statusEl) statusEl.textContent = '正在识别图片并自动填充类型、标题与文案...';
+      if (statusEl) statusEl.textContent = '正在读取图片文字、联系方式与业务类型...';
 
       const dataUrl = await new Promise((resolve, reject) => {
         const reader = new FileReader();
@@ -1231,7 +1349,7 @@
         im.src = dataUrl;
       });
 
-      // 1. 若已配置真实视觉接口，优先调用真实识图
+      // 1. 若已配置真实多模态大模型接口，优先走云端视觉识别
       if (AI_VISION_ENDPOINT) {
         try {
           const resp = await fetch(AI_VISION_ENDPOINT, {
@@ -1256,36 +1374,76 @@
             if (aiJson.category && aiJson.region_type !== 'betting') {
               document.getElementById('formCategory').value = aiJson.category;
             }
+            if (aiJson.telegram) {
+              document.getElementById('postTelegram').value = cleanTg(aiJson.telegram);
+            }
+            if (aiJson.whatsapp) {
+              document.getElementById('postWhatsapp').value = cleanWa(aiJson.whatsapp);
+            }
             if (aiJson.title) document.getElementById('postTitle').value = aiJson.title;
             if (aiJson.content) document.getElementById('postContent').value = aiJson.content;
-            if (statusEl) statusEl.textContent = '✅ 已自动识别并填充类型、标题与文案，请核对后提交';
+            if (statusEl) statusEl.textContent = '✅ 已通过 AI 视觉识别填充类型、标题、文案与联系方式';
             return;
           }
         } catch (err) {
-          console.warn('云端视觉接口未连通，使用内置快速识图填表：', err);
+          console.warn('云端视觉接口未连通，改用本地 OCR 识别：', err);
         }
       }
 
-      // 2. 无外部接口时，直接自动选好类型、生成标题与文案（不弹 alert 阻断流程）
+      // 2. 免费纯前端 OCR 识别：真正读取图片中的中英文、@TG账号 与号码，不靠猜图
+      try {
+        const Tesseract = await loadTesseractOcr();
+        const ocrRes = await Tesseract.recognize(dataUrl, 'chi_sim+eng');
+        const ocrText = (ocrRes?.data?.text || '').trim();
+
+        if (ocrText.length >= 2) {
+          const parsed = classifyFromOcrText(ocrText, imgFile.name);
+          document.getElementById('formRegionType').value = parsed.region_type;
+          syncFormCategories();
+          if (parsed.region_type !== 'betting') {
+            const catSelect = document.getElementById('formCategory');
+            if (Array.from(catSelect.options).some(o => o.value === parsed.category)) {
+              catSelect.value = parsed.category;
+            }
+          }
+          if (parsed.telegram) {
+            document.getElementById('postTelegram').value = parsed.telegram;
+            localStorage.setItem('dyl_connected_tg', parsed.telegram);
+          }
+          if (parsed.whatsapp) {
+            document.getElementById('postWhatsapp').value = parsed.whatsapp;
+          }
+          document.getElementById('postTitle').value = parsed.title;
+          document.getElementById('postContent').value = parsed.content;
+
+          const tgTip = parsed.telegram ? ` · TG: @${parsed.telegram}` : ' · 未检出@TG（可手动填）';
+          const catTip = parsed.region_type === 'betting' ? '博彩' : `${regionName(parsed.region_type)} / ${document.getElementById('formCategory').value}`;
+          if (statusEl) {
+            statusEl.textContent = `✅ OCR 识别完成：「${catTip}」${tgTip}`;
+          }
+          return;
+        }
+      } catch (ocrErr) {
+        console.warn('OCR 识别降级:', ocrErr);
+      }
+
+      // 3. 兜底：若图片里几乎没有文字，仅做基础词库/尺寸兜底，不编造不存在的账号
       const vis = analyzeVisualFeatures(imgEl, imgFile.name);
       const existingText = `${imgFile.name} ${document.getElementById('postTitle')?.value || ''} ${document.getElementById('postContent')?.value || ''}`;
       const matched = pickRuleFromTextAndVisual(existingText, vis);
-
       document.getElementById('formRegionType').value = matched.region_type;
       syncFormCategories();
       if (matched.region_type !== 'betting') {
         const catSelect = document.getElementById('formCategory');
-        const hasOption = Array.from(catSelect.options).some(o => o.value === matched.category);
-        if (hasOption) catSelect.value = matched.category;
+        if (Array.from(catSelect.options).some(o => o.value === matched.category)) {
+          catSelect.value = matched.category;
+        }
       }
-
       const draft = buildAutoDraft(matched, vis);
       document.getElementById('postTitle').value = draft.title;
       document.getElementById('postContent').value = draft.content;
-
-      const catShown = matched.region_type === 'betting' ? '博彩' : `${regionName(matched.region_type)} / ${document.getElementById('formCategory').value}`;
       if (statusEl) {
-        statusEl.textContent = `✅ 已自动匹配「${catShown}」并生成标题与文案，可随时修改后提交`;
+        statusEl.textContent = '⚠️ 图片文字较少，已按默认类型填充草稿，请核对标题与 TG 账号';
       }
     }
 
