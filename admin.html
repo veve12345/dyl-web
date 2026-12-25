@@ -373,11 +373,11 @@
         <button class="btn" onclick="closeStaffModal()">✕</button>
       </div>
       <p style="font-size:0.8rem; color:var(--muted); margin-bottom:12px;">
-        先在 Supabase Auth 中创建员工邮箱账号，再在此配置其角色（审核员工 / 子代理）与操作权限。
+        Supabase 后台新建用户时需填完整格式（如 <code>staff01@staff.local</code> 或 <code>1001@staff.local</code>）；此处与员工登录时只需填纯账号（如 <code>staff01</code> 或 <code>1001</code>）。
       </p>
       <form onsubmit="saveStaffRole(event)">
         <div class="grid-2">
-          <input id="staffEmail" class="form-control" type="text" required placeholder="员工账号或邮箱（如 staff01 或 staff01@staff.local）" />
+          <input id="staffEmail" class="form-control" type="text" required placeholder="员工账号（字母/数字，如 staff01 或 1001）" />
           <select id="staffRoleType" class="form-control">
             <option value="sub_agent">子代理（Sub-Agent）</option>
             <option value="reviewer">审核员工（Reviewer）</option>
@@ -402,9 +402,9 @@
   <div id="loginSection" class="login-box">
     <div class="login-badge">🌙 大月亮 · 黑金管理中心</div>
     <h1>大月亮 · 管理后台</h1>
-    <p>请使用 Supabase 管理员邮箱与密码登录，审核免费入驻帖子、配置置顶广告与 USDT 入款指引。</p>
+    <p>管理员请输入邮箱与密码；员工/子代理可直接输入<strong>字母或数字账号</strong>（如 <code>staff01</code>、<code>1001</code>）与密码登录。</p>
     <form onsubmit="handleLogin(event)">
-      <input id="loginEmail" class="form-control" type="text" required placeholder="账号或邮箱（员工可填如 staff01，管理员填邮箱）" />
+      <input id="loginEmail" class="form-control" type="text" required placeholder="员工账号（字母/数字，如 staff01 或 1001）或管理员邮箱" />
       <input id="loginPassword" class="form-control" type="password" required placeholder="登录密码" />
       <button type="submit" class="btn btn-red-gold" style="width:100%; padding:12px 16px; font-size:0.96rem;">立即登录后台</button>
     </form>
@@ -550,7 +550,7 @@
       loadAdminPosts();
     }
 
-    const STAFF_ACCOUNT_DOMAIN = 'staff.dayueliang.local';
+    const STAFF_ACCOUNT_DOMAIN = 'staff.local';
 
     function normalizeAccountToEmail(accountOrEmail) {
       const raw = (accountOrEmail || '').trim().toLowerCase();
