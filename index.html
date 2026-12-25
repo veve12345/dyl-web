@@ -1286,7 +1286,111 @@
       ['all', 'overseas', 'domestic', 'betting'].forEach(k => {
         document.getElementById('region-' + k).classList.toggle('active', k === region);
       });
-      renderSubcategories();
+  
+    async function getPosterBlob() {
+      const canvas = document.getElementById('posterCanvas');
+      if (!canvas) return null;
+      return new Promise(resolve => {
+        try {
+          canvas.toBlob(blob => resolve(blob || null), 'image/png', 0.95);
+        } catch (_) {
+          resolve(null);
+        }
+      });
+    }
+
+    function getPosterShareText() {
+      const shareUrl = activePosterPost ? buildPostShareUrl(activePosterPost) : SITE_URL;
+      const title = activePosterPost?.title ? `【${activePosterPost.title}】` : `【${SITE_NAME}精选】`;
+      const tg = cleanTg(activePosterPost?.telegram || '');
+      const tgPart = tg ? ` | TG: @${tg}` : '';
+      return `${title}${tgPart} ${shareUrl}`.trim();
+    }
+
+    async function sharePosterImageToAllPlatforms() {
+      const shareUrl = activePosterPost ? buildPostShareUrl(activePosterPost) : SITE_URL;
+      const shareText = getPosterShareText();
+      try {
+        const blob = await getPosterBlob();
+        if (navigator.share && blob && typeof File !== 'undefined') {
+          const file = new File([blob], `dayueliang_poster_${activePosterPost?.id || 'share'}.png`, { type: 'image/png' });
+          const shareData = {
+            title: activePosterPost?.title || `${SITE_NAME}海报`,
+            text: shareText,
+            url: shareUrl,
+            files: [file]
+          };
+          if (!navigator.canShare || navigator.canShare({ files: [file] })) {
+            await navigator.share(shareData);
+            return;
+          }
+        }
+        if (navigator.share) {
+          await navigator.share({
+            title: activePosterPost?.title || `${SITE_NAME}海报`,
+            text: shareText,
+            url: shareUrl
+          });
+          return;
+        }
+      } catch (err) {
+        if (err && err.name === 'AbortError') return;
+      }
+
+      try {
+        await navigator.clipboard?.writeText(shareText);
+      } catch (_) {}
+      downloadPoster();
+      alert('当前浏览器不支持直接唤起系统分享面板，已自动为你保存海报图片并复制分享文案与链接！');
+    }
+
+    async function sharePosterImageToTelegram() {
+      const shareUrl = activePosterPost ? buildPostShareUrl(activePosterPost) : SITE_URL;
+      const shareText = getPosterShareText();
+      const tgShareUrl = `https://t.me/share/url?url=${encodeURIComponent(shareUrl)}&text=${encodeURIComponent(shareText)}`;
+
+      const tgWebApp = window.Telegram && window.Telegram.WebApp;
+      if (tgWebApp && typeof tgWebApp.openTelegramLink === 'function') {
+        tgWebApp.openTelegramLink(tgShareUrl);
+        return;
+      }
+      const win = window.open(tgShareUrl, '_blank', 'noopener,noreferrer');
+      if (!win) {
+        window.location.href = tgShareUrl;
+      }
+    }
+
+    async function downloadPoster() {
+      const canvas = document.getElementById('posterCanvas');
+      if (!canvas) return;
+      const filename = `dayueliang_poster_${activePosterPost?.id || Date.now()}.png`;
+      try {
+        const blob = await getPosterBlob();
+        const url = blob ? URL.createObjectURL(blob) : canvas.toDataURL('image/png');
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        if (blob) {
+          setTimeout(() => URL.revokeObjectURL(url), 1500);
+        }
+      } catch (err) {
+        alert('保存海报失败，请长按上方海报图片手动保存。');
+      }
+    }
+
+    function copyPosterLinkOnly() {
+      const shareUrl = activePosterPost ? buildPostShareUrl(activePosterPost) : SITE_URL;
+      navigator.clipboard?.writeText(shareUrl).then(() => {
+        alert(`已复制海报链接：${shareUrl}`);
+      }).catch(() => {
+        prompt('请手动复制海报链接：', shareUrl);
+      });
+    }
+
+    renderSubcategories();
       renderPosts();
     }
 
