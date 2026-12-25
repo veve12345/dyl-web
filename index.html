@@ -694,11 +694,11 @@
         </button>
         <button id="region-overseas" class="region-card-btn" onclick="selectRegion('overseas')">
           海外类型
-          <span class="sub-hint">12 个细分</span>
+          <span class="sub-hint">18 个细分</span>
         </button>
         <button id="region-domestic" class="region-card-btn" onclick="selectRegion('domestic')">
           国内类型
-          <span class="sub-hint">12 个细分</span>
+          <span class="sub-hint">18 个细分</span>
         </button>
         <button id="region-betting" class="region-card-btn" onclick="selectRegion('betting')">
           博彩类型
@@ -790,12 +790,12 @@
         </div>
         <div class="row-2">
           <div class="form-group">
-            <label for="postTelegram">Telegram 用户名（自动连接或手动填）</label>
-            <input id="postTelegram" class="form-control" type="text" placeholder="例如：dayueliang_tg（无需 @）" />
+            <label for="postTelegram">Telegram 用户名 *（必填，自动连接或手动填）</label>
+            <input id="postTelegram" class="form-control" type="text" required placeholder="必填，例如：dayueliang_tg（无需 @）" />
           </div>
           <div class="form-group">
-            <label for="postWhatsapp">WhatsApp 手机号（选填）</label>
-            <input id="postWhatsapp" class="form-control" type="text" placeholder="含国家区号，如：60123456789" />
+            <label for="postWhatsapp">WhatsApp 手机号（选填，不填也可提交）</label>
+            <input id="postWhatsapp" class="form-control" type="text" placeholder="选填，可不填；含区号如：60123456789" />
           </div>
         </div>
         <div class="row-2">
@@ -890,13 +890,17 @@
     const OVERSEAS_CATEGORIES = [
       '海外数据', '海外通道', '海外号商', '海外盘口搭建',
       '海外打粉', '海外AI建模', '海外翻译器', '海外卡商',
-      '海外接码', '海外招商', '海外群主', '海外投流'
+      '海外接码', '海外招商', '海外群主', '海外投流',
+      '海外代付', '海外支付', '海外引流', '海外社媒代运营',
+      '海外梯子/代理', '海外云服务器/域名'
     ];
 
     const DOMESTIC_CATEGORIES = [
       '数据', '通道', '号商', '盘口搭建',
       '打粉', 'AI建模', '翻译器', '卡商',
-      '接码', '招商', '群主', '投流'
+      '接码', '招商', '群主', '投流',
+      '代付', '支付', '引流', '社媒代运营',
+      '代理/线路', '云服务器/域名'
     ];
 
     const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
@@ -1026,10 +1030,10 @@
     function renderSubcategories() {
       const box = document.getElementById('subcatGrid');
       if (activeRegion === 'overseas') {
-        box.innerHTML = `<button class="cat-chip ${activeSubcat === 'all' ? 'active' : ''}" onclick="selectSubcat('all')">全部海外（12）</button>` +
+        box.innerHTML = `<button class="cat-chip ${activeSubcat === 'all' ? 'active' : ''}" onclick="selectSubcat('all')">全部海外（18）</button>` +
           OVERSEAS_CATEGORIES.map(c => `<button class="cat-chip ${activeSubcat === c ? 'active' : ''}" onclick="selectSubcat('${escapeHtml(c)}')">${escapeHtml(c)}</button>`).join('');
       } else if (activeRegion === 'domestic') {
-        box.innerHTML = `<button class="cat-chip ${activeSubcat === 'all' ? 'active' : ''}" onclick="selectSubcat('all')">全部国内（12）</button>` +
+        box.innerHTML = `<button class="cat-chip ${activeSubcat === 'all' ? 'active' : ''}" onclick="selectSubcat('all')">全部国内（18）</button>` +
           DOMESTIC_CATEGORIES.map(c => `<button class="cat-chip ${activeSubcat === c ? 'active' : ''}" onclick="selectSubcat('${escapeHtml(c)}')">${escapeHtml(c)}</button>`).join('');
       } else if (activeRegion === 'betting') {
         box.innerHTML = `<button class="cat-chip active" onclick="selectSubcat('all')">🎰 博彩大类（独立类型）</button>`;
@@ -1242,6 +1246,12 @@
       const content = document.getElementById('postContent').value.trim();
       const telegram = cleanTg(document.getElementById('postTelegram').value);
       const whatsapp = cleanWa(document.getElementById('postWhatsapp').value);
+
+      if (!telegram) {
+        alert('请填写 Telegram 用户名（必填）后再提交！');
+        document.getElementById('postTelegram').focus();
+        return;
+      }
       const imgFile = document.getElementById('postImage').files[0];
       const vidFile = document.getElementById('postVideo').files[0];
 
