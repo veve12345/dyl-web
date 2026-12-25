@@ -976,24 +976,27 @@
   <div id="posterModal" class="modal-backdrop" onclick="backdropClose(event, 'posterModal')">
     <div class="modal">
       <div class="modal-header">
-        <h2>分享海报 &amp; 一键转发</h2>
+        <h2>一键生成图片海报 &amp; 转发</h2>
         <button class="close-btn" onclick="closeModal('posterModal')">&times;</button>
       </div>
       <div id="posterPreviewBox">
         <div id="posterImagePicker" style="display:none; margin-bottom:8px; text-align:left;">
-          <div style="font-size:0.74rem; color:var(--gold); font-weight:700; margin-bottom:5px;">选择海报配图（可点选切换用户上传的图片）：</div>
+          <div style="font-size:0.74rem; color:var(--gold); font-weight:700; margin-bottom:5px;">选择用户上传的图片生成海报：</div>
           <div id="posterImageThumbs" style="display:flex; gap:6px; overflow-x:auto; padding-bottom:4px;"></div>
+        </div>
+        <div id="posterNoImageTip" class="notice-box" style="display:none; text-align:left; margin-bottom:8px;">
+          该条内容未检测到用户上传图片，已自动使用大月亮品牌底图生成带二维码和链接的海报。
         </div>
         <canvas id="posterCanvas" width="840" height="1180"></canvas>
         <div id="hiddenQrHolder" style="display:none;"></div>
         <div id="posterShareLinkBox" class="addr-box" style="margin-top:6px; margin-bottom:8px; text-align:left;"></div>
         <div class="two-col-btns" style="margin-top:0;">
-          <button class="btn btn-tg" onclick="sharePosterToTelegram()">一键转发到 TG</button>
-          <button class="btn btn-gold" onclick="copyPosterShareTextAndLink()">一键复制链接+文案</button>
+          <button class="btn btn-gold" onclick="sharePosterImageToAllPlatforms()">一键转发海报到各大平台</button>
+          <button class="btn btn-tg" onclick="sharePosterImageToTelegram()">一键转发海报到 TG</button>
         </div>
         <div class="two-col-btns" style="margin-top:6px;">
-          <button class="btn btn-dark" onclick="sharePosterSystemOrPlatforms()">转发到其他平台</button>
-          <button class="btn btn-dark" onclick="downloadPoster()">下载 PNG</button>
+          <button class="btn btn-dark" onclick="downloadPoster()">保存海报 PNG</button>
+          <button class="btn btn-dark" onclick="copyPosterLinkOnly()">复制海报链接</button>
         </div>
       </div>
     </div>
@@ -1715,24 +1718,15 @@
       }
     }
 
-    function buildPostShareText(post) {
-      if (!post) return SITE_URL;
-      const lines = [`【${SITE_NAME}】${post.title || ''}`.trim()];
-      if (post.content) lines.push(String(post.content).trim());
-      const tg = cleanTg(post.telegram);
-      const wa = cleanWa(post.whatsapp);
-      const contacts = [];
-      if (tg) contacts.push(`TG: @${tg}`);
-      if (wa) contacts.push(`WA: ${wa}`);
-      if (contacts.length) lines.push(contacts.join(' | '));
-      lines.push(`直达链接：${buildPostShareUrl(post)}`);
-      return lines.join('\n');
-    }
-
     function renderPosterImageSelector(post, selectedUrl) {
       const picker = document.getElementById('posterImagePicker');
       const thumbsBox = document.getElementById('posterImageThumbs');
+      const noImgTip = document.getElementById('posterNoImageTip');
       const imgs = extractPostImages(post);
+
+      if (noImgTip) {
+        noImgTip.style.display = imgs.length === 0 ? 'block' : 'none';
+      }
       if (!picker || !thumbsBox) return;
       if (imgs.length <= 1) {
         picker.style.display = 'none';
@@ -1761,66 +1755,104 @@
       const W = canvas.width, H = canvas.height;
 
       const bgGrad = ctx.createLinearGradient(0, 0, W, H);
-      bgGrad.addColorStop(0, '#2a060c'); bgGrad.addColorStop(0.55, '#470b15'); bgGrad.addColorStop(1, '#180307');
-      ctx.fillStyle = bgGrad; ctx.fillRect(0, 0, W, H);
+      bgGrad.addColorStop(0, '#171a24');
+      bgGrad.addColorStop(0.55, '#0f1219');
+      bgGrad.addColorStop(1, '#08090d');
+      ctx.fillStyle = bgGrad;
+      ctx.fillRect(0, 0, W, H);
 
-      drawMoonOnCanvas(ctx, 98, 96, 42);
-      ctx.fillStyle = '#ffd479'; ctx.font = 'bold 42px sans-serif';
-      ctx.fillText(SITE_NAME, 158, 102);
+      // 顶部品牌标识
+      drawMoonOnCanvas(ctx, 92, 74, 32);
+      ctx.fillStyle = '#ffd479';
+      ctx.font = 'bold 34px sans-serif';
+      ctx.fillText(SITE_NAME, 138, 82);
+      ctx.fillStyle = '#b6b1a3';
+      ctx.font = '20px sans-serif';
+      ctx.fillText('黑金广场 · 官方海报', 255, 80);
 
-      ctx.fillStyle = '#f5c6cc'; ctx.font = '22px sans-serif';
-      ctx.fillText('扫码进入「大月亮」免费入驻与推广', 158, 136);
+      // 中央大面积展示用户上传的图片（不放长篇文案，突出图片本身）
+      const imgAreaX = 48;
+      const imgAreaY = 126;
+      const imgAreaW = W - 96;
+      const imgAreaH = 770;
 
-      ctx.strokeStyle = 'rgba(255, 212, 121, 0.32)'; ctx.lineWidth = 2;
-      ctx.beginPath(); ctx.moveTo(56, 166); ctx.lineTo(W - 56, 166); ctx.stroke();
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.04)';
+      ctx.strokeStyle = 'rgba(230, 190, 106, 0.28)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.roundRect(imgAreaX, imgAreaY, imgAreaW, imgAreaH, 24);
+      ctx.fill();
+      ctx.stroke();
 
-      let cursorY = 205;
       const postImg = await loadImageSafe(chosenImageUrl);
       if (postImg) {
-        const boxW = W - 112, boxH = 380;
-        const scale = Math.max(boxW / postImg.width, boxH / postImg.height);
-        const sw = boxW / scale, sh = boxH / scale;
-        const sx = (postImg.width - sw) / 2, sy = (postImg.height - sh) / 2;
+        const pad = 16;
+        const innerX = imgAreaX + pad;
+        const innerY = imgAreaY + pad;
+        const innerW = imgAreaW - pad * 2;
+        const innerH = imgAreaH - pad * 2;
+
+        const imgRatio = postImg.width / postImg.height;
+        const boxRatio = innerW / innerH;
+        let drawW = innerW;
+        let drawH = innerH;
+        if (imgRatio > boxRatio) {
+          drawH = innerW / imgRatio;
+        } else {
+          drawW = innerH * imgRatio;
+        }
+        const drawX = innerX + (innerW - drawW) / 2;
+        const drawY = innerY + (innerH - drawH) / 2;
+
         ctx.save();
-        ctx.beginPath(); ctx.roundRect(56, cursorY, boxW, boxH, 20); ctx.clip();
-        ctx.drawImage(postImg, sx, sy, sw, sh, 56, cursorY, boxW, boxH);
+        ctx.beginPath();
+        ctx.roundRect(drawX, drawY, drawW, drawH, 16);
+        ctx.clip();
+        ctx.drawImage(postImg, drawX, drawY, drawW, drawH);
         ctx.restore();
-        cursorY += boxH + 34;
+      } else {
+        drawMoonOnCanvas(ctx, W / 2, imgAreaY + imgAreaH / 2 - 20, 96);
+        ctx.fillStyle = '#ffd479';
+        ctx.font = 'bold 34px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('大月亮 · 官方推荐海报', W / 2, imgAreaY + imgAreaH / 2 + 115);
+        ctx.textAlign = 'left';
       }
 
-      ctx.fillStyle = '#ffffff'; ctx.font = 'bold 36px sans-serif';
-      cursorY = wrapText(ctx, post.title, 56, cursorY + 10, W - 112, 48, 2);
-
-      ctx.fillStyle = '#f7d8dc'; ctx.font = '26px sans-serif';
-      cursorY = wrapText(ctx, post.content, 56, cursorY + 12, W - 112, 38, postImg ? 5 : 11);
-
-      const contacts = [];
-      if (post.telegram) contacts.push(`TG: @${cleanTg(post.telegram)}`);
-      if (post.whatsapp) contacts.push(`WA: ${cleanWa(post.whatsapp)}`);
-      if (contacts.length > 0) {
-        ctx.fillStyle = '#ffd479'; ctx.font = 'bold 24px sans-serif';
-        ctx.fillText(contacts.join('   |   '), 56, H - 235);
-      }
-
-      const footerY = H - 205;
-      ctx.fillStyle = 'rgba(255, 255, 255, 0.08)';
-      ctx.beginPath(); ctx.roundRect(56, footerY, W - 112, 156, 20); ctx.fill();
+      // 底部自动带二维码和直达链接
+      const footerY = 924;
+      const footerH = 208;
+      ctx.fillStyle = 'rgba(230, 190, 106, 0.09)';
+      ctx.strokeStyle = 'rgba(230, 190, 106, 0.36)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.roundRect(48, footerY, W - 96, footerH, 22);
+      ctx.fill();
+      ctx.stroke();
 
       const shareUrl = buildPostShareUrl(post);
-      const qrSize = 120;
+      const qrSize = 152;
       const qrCanvas = await buildQrCanvas(shareUrl, qrSize);
       if (qrCanvas) {
         ctx.fillStyle = '#ffffff';
-        ctx.beginPath(); ctx.roundRect(74, footerY + 18, qrSize + 12, qrSize + 12, 10); ctx.fill();
-        ctx.drawImage(qrCanvas, 80, footerY + 24, qrSize, qrSize);
+        ctx.beginPath();
+        ctx.roundRect(72, footerY + 20, qrSize + 16, qrSize + 16, 12);
+        ctx.fill();
+        ctx.drawImage(qrCanvas, 80, footerY + 28, qrSize, qrSize);
       }
 
-      ctx.fillStyle = '#ffffff'; ctx.font = 'bold 28px sans-serif';
-      ctx.fillText(`${SITE_NAME}官方网站`, 222, footerY + 64);
-      ctx.fillStyle = '#f5c6cc'; ctx.font = '20px sans-serif';
-      ctx.fillText('长按识别二维码进入详情', 222, footerY + 102);
-      ctx.fillStyle = '#d69ea6'; ctx.font = '18px sans-serif';
-      ctx.fillText(shareUrl.slice(0, 44), 222, footerY + 132);
+      const infoX = 256;
+      ctx.fillStyle = '#ffd479';
+      ctx.font = 'bold 28px sans-serif';
+      ctx.fillText('扫码查看 / 长按识别', infoX, footerY + 56);
+
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 22px sans-serif';
+      ctx.fillText('直达链接：', infoX, footerY + 96);
+
+      ctx.fillStyle = '#e6be6a';
+      ctx.font = '19px monospace';
+      wrapText(ctx, shareUrl, infoX, footerY + 128, W - infoX - 68, 25, 3);
     }
 
     async function generatePoster(postId) {
@@ -1831,73 +1863,71 @@
       activePosterImageUrl = imgs[0] || '';
 
       const linkBox = document.getElementById('posterShareLinkBox');
-      if (linkBox) linkBox.textContent = `分享链接：${buildPostShareUrl(post)}`;
+      if (linkBox) linkBox.textContent = `海报直达链接：${buildPostShareUrl(post)}`;
 
       renderPosterImageSelector(post, activePosterImageUrl);
       document.getElementById('posterModal').classList.add('show');
       await drawPosterCanvas(post, activePosterImageUrl);
     }
 
-    function sharePosterToTelegram() {
-      if (!activePosterPost) return;
-      const shareUrl = buildPostShareUrl(activePosterPost);
-      const shareText = `【${SITE_NAME}】${activePosterPost.title || ''}${activePosterPost.telegram ? ' | TG: @' + cleanTg(activePosterPost.telegram) : ''}`;
-      const tgShareHref = `https://t.me/share/url?url=${encodeURIComponent(shareUrl)}&text=${encodeURIComponent(shareText)}`;
-
-      const tgWebApp = window.Telegram && window.Telegram.WebApp;
-      if (tgWebApp && typeof tgWebApp.openTelegramLink === 'function') {
-        tgWebApp.openTelegramLink(tgShareHref);
-        return;
-      }
-      window.open(tgShareHref, '_blank', 'noopener');
-    }
-
-    function copyPosterShareTextAndLink() {
-      if (!activePosterPost) return;
-      const fullText = buildPostShareText(activePosterPost);
-      navigator.clipboard?.writeText(fullText).then(() => {
-        alert('已复制分享链接与文案，可直接粘贴发送给朋友或发到各大平台！');
-      }).catch(() => {
-        prompt('请手动复制以下分享链接与文案：', fullText);
-      });
-    }
-
-    async function sharePosterSystemOrPlatforms() {
-      if (!activePosterPost) return;
-      const shareUrl = buildPostShareUrl(activePosterPost);
-      const shareText = buildPostShareText(activePosterPost);
+    async function canvasToPosterFile(fileName) {
       const canvas = document.getElementById('posterCanvas');
+      if (!canvas || typeof canvas.toBlob !== 'function') return null;
+      const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
+      if (!blob) return null;
+      return new File([blob], fileName || `大月亮海报_${Date.now()}.png`, { type: 'image/png' });
+    }
 
-      try {
-        if (navigator.share && canvas && typeof canvas.toBlob === 'function') {
-          const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
-          if (blob) {
-            const file = new File([blob], `大月亮海报_${Date.now()}.png`, { type: 'image/png' });
-            const sharePayload = {
-              title: activePosterPost.title || SITE_NAME,
-              text: shareText,
-              url: shareUrl,
-              files: [file]
-            };
-            if (!navigator.canShare || navigator.canShare({ files: [file] })) {
-              await navigator.share(sharePayload);
-              return;
-            }
-          }
-        }
-        if (navigator.share) {
+    async function sharePosterImageToAllPlatforms() {
+      if (!activePosterPost) return;
+      const file = await canvasToPosterFile(`大月亮海报_${Date.now()}.png`);
+      if (file && navigator.share && (!navigator.canShare || navigator.canShare({ files: [file] }))) {
+        try {
           await navigator.share({
-            title: activePosterPost.title || SITE_NAME,
-            text: shareText,
-            url: shareUrl
+            files: [file],
+            title: `${SITE_NAME}海报`
           });
           return;
+        } catch (err) {
+          if (err && err.name === 'AbortError') return;
         }
-      } catch (err) {
-        if (err && err.name === 'AbortError') return;
       }
+      downloadPoster();
+      alert('已为您生成并下载海报图片（PNG），请在各大平台直接发送该海报图片！');
+    }
 
-      copyPosterShareTextAndLink();
+    async function sharePosterImageToTelegram() {
+      if (!activePosterPost) return;
+      const file = await canvasToPosterFile(`大月亮海报_${Date.now()}.png`);
+      if (file && navigator.share && (!navigator.canShare || navigator.canShare({ files: [file] }))) {
+        try {
+          await navigator.share({
+            files: [file],
+            title: `${SITE_NAME}海报`
+          });
+          return;
+        } catch (err) {
+          if (err && err.name === 'AbortError') return;
+        }
+      }
+      downloadPoster();
+      const tgWebApp = window.Telegram && window.Telegram.WebApp;
+      if (tgWebApp && typeof tgWebApp.openTelegramLink === 'function') {
+        tgWebApp.openTelegramLink('https://t.me/share/url?url=' + encodeURIComponent(buildPostShareUrl(activePosterPost)));
+      } else {
+        window.open('https://t.me/', '_blank', 'noopener');
+      }
+      alert('已生成并保存海报图片（PNG），请直接在 TG 中选择该海报图片发给好友或群聊！');
+    }
+
+    function copyPosterLinkOnly() {
+      if (!activePosterPost) return;
+      const url = buildPostShareUrl(activePosterPost);
+      navigator.clipboard?.writeText(url).then(() => {
+        alert('已复制海报直达链接：' + url);
+      }).catch(() => {
+        prompt('请手动复制海报直达链接：', url);
+      });
     }
 
     function downloadPoster() {
