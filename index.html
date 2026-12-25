@@ -10,23 +10,25 @@
   <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
   <style>
     :root {
-      --bg: #140507;
-      --bg-deep: #0c0204;
-      --red-card: #28090e;
-      --red-card-2: #360c14;
-      --red-card-hover: #420f19;
-      --red-banner: #5c111e;
-      --text: #fff5f6;
-      --muted: #e3b2b8;
-      --gold: #ffd479;
-      --moon: #ffe38a;
-      --moon-glow: rgba(255, 212, 121, 0.38);
-      --crimson: #ff314f;
-      --crimson-2: #b81129;
+      --bg: #0a0b0f;
+      --bg-deep: #050608;
+      --red-card: #141720;
+      --red-card-2: #1b1f2b;
+      --red-card-hover: #222736;
+      --red-banner: #1a1e2b;
+      --text: #f7f4eb;
+      --muted: #b6b1a3;
+      --gold: #e6be6a;
+      --moon: #f6dc9c;
+      --moon-glow: rgba(230, 190, 106, 0.34);
+      --crimson: #c83e4d;
+      --crimson-2: #3b6ea5;
+      --amber: #e5a93c;
+      --royal: #4c82c3;
       --tg: #2aabee;
       --wa: #25d366;
-      --border: rgba(255, 130, 145, 0.22);
-      --border-gold: rgba(255, 212, 121, 0.38);
+      --border: rgba(230, 190, 106, 0.16);
+      --border-gold: rgba(230, 190, 106, 0.38);
       --radius: 18px;
     }
 
@@ -35,9 +37,10 @@
     body {
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Microsoft YaHei", sans-serif;
       background:
-        radial-gradient(circle at 85% 6%, rgba(255, 49, 79, 0.22), transparent 36%),
-        radial-gradient(circle at 15% 18%, rgba(255, 212, 121, 0.12), transparent 38%),
-        linear-gradient(180deg, #180508 0%, var(--bg) 52%, var(--bg-deep) 100%);
+        radial-gradient(circle at 86% 6%, rgba(76, 130, 195, 0.14), transparent 38%),
+        radial-gradient(circle at 14% 16%, rgba(230, 190, 106, 0.13), transparent 42%),
+        radial-gradient(circle at 65% 75%, rgba(200, 62, 77, 0.08), transparent 44%),
+        linear-gradient(180deg, #0e1017 0%, var(--bg) 52%, var(--bg-deep) 100%);
       color: var(--text);
       min-height: 100vh;
       padding-bottom: 104px;
@@ -56,7 +59,7 @@
       top: 0;
       z-index: 35;
       backdrop-filter: blur(14px);
-      background: linear-gradient(180deg, rgba(46, 8, 15, 0.92), rgba(24, 4, 8, 0.88));
+      background: linear-gradient(180deg, rgba(16, 19, 27, 0.92), rgba(10, 12, 18, 0.88));
       border-bottom: 1px solid var(--border);
     }
 
@@ -130,13 +133,13 @@
     .btn:disabled { opacity: 0.55; cursor: not-allowed; }
 
     .btn-red-gold {
-      background: linear-gradient(135deg, #ff314f, #ff9d3b);
-      color: #1c0508;
-      box-shadow: 0 5px 18px rgba(255, 49, 79, 0.34);
+      background: linear-gradient(135deg, #f3d288, #d4a243);
+      color: #12100b;
+      box-shadow: 0 6px 20px rgba(230, 190, 106, 0.24);
     }
 
     .btn-red-card {
-      background: linear-gradient(135deg, rgba(112, 18, 33, 0.9), rgba(68, 10, 20, 0.95));
+      background: linear-gradient(135deg, rgba(28, 33, 46, 0.92), rgba(17, 20, 29, 0.96));
       color: var(--text);
       border: 1px solid var(--border);
     }
@@ -161,7 +164,7 @@
       gap: 12px;
       padding: 13px 16px;
       border-radius: 16px;
-      background: linear-gradient(110deg, rgba(118, 16, 32, 0.92), rgba(62, 9, 18, 0.95));
+      background: linear-gradient(110deg, rgba(26, 31, 44, 0.95), rgba(15, 18, 26, 0.97));
       border: 1px solid var(--border-gold);
       color: var(--text);
       text-decoration: none;
@@ -180,14 +183,14 @@
       font-size: 0.72rem;
       padding: 2px 9px;
       border-radius: 999px;
-      background: linear-gradient(135deg, #ff314f, #ff9d3b);
-      color: #1c0508;
+      background: linear-gradient(135deg, #f3d288, #d4a243);
+      color: #12100b;
       font-weight: 800;
       flex-shrink: 0;
     }
 
     .usdt-notice-card {
-      background: linear-gradient(120deg, rgba(98, 14, 27, 0.94), rgba(44, 7, 13, 0.96));
+      background: linear-gradient(120deg, rgba(24, 29, 41, 0.95), rgba(14, 17, 25, 0.98));
       border: 1px solid var(--border-gold);
       border-radius: 16px;
       padding: 14px 16px;
@@ -196,7 +199,7 @@
       align-items: center;
       justify-content: space-between;
       gap: 12px;
-      box-shadow: 0 10px 26px rgba(255, 49, 79, 0.16);
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.45);
     }
 
     .usdt-title {
@@ -223,7 +226,7 @@
     /* 红色欢迎头图区与 TG 一键连接条 */
     .hero-red-card {
       margin-top: 14px;
-      background: linear-gradient(140deg, rgba(102, 15, 29, 0.92), rgba(42, 7, 13, 0.96));
+      background: linear-gradient(140deg, rgba(25, 30, 43, 0.95), rgba(14, 17, 24, 0.98));
       border: 1px solid var(--border);
       border-radius: 20px;
       padding: 20px;
@@ -252,7 +255,7 @@
       gap: 8px;
       padding: 8px 13px;
       border-radius: 999px;
-      background: rgba(255, 49, 79, 0.22);
+      background: rgba(76, 130, 195, 0.16);
       border: 1px solid var(--border-gold);
       font-size: 0.82rem;
       color: #ffe7a8;
@@ -262,7 +265,7 @@
     /* 搜索与三大类型红色卡片区 */
     .filter-panel-red {
       margin-top: 14px;
-      background: linear-gradient(155deg, rgba(56, 10, 18, 0.92), rgba(28, 5, 9, 0.96));
+      background: linear-gradient(155deg, rgba(22, 26, 37, 0.95), rgba(13, 15, 22, 0.98));
       border: 1px solid var(--border);
       border-radius: 20px;
       padding: 16px;
@@ -280,7 +283,7 @@
       padding: 11px 14px;
       border-radius: 12px;
       border: 1px solid var(--border);
-      background: rgba(18, 4, 7, 0.85);
+      background: rgba(9, 11, 16, 0.88);
       color: var(--text);
       font-size: 0.92rem;
     }
@@ -301,7 +304,7 @@
       padding: 11px 10px;
       border-radius: 14px;
       border: 1px solid var(--border);
-      background: linear-gradient(145deg, rgba(78, 14, 24, 0.85), rgba(38, 7, 12, 0.92));
+      background: linear-gradient(145deg, rgba(28, 33, 46, 0.88), rgba(16, 19, 28, 0.95));
       color: var(--text);
       font-size: 0.92rem;
       font-weight: 800;
@@ -320,8 +323,8 @@
     }
 
     .region-card-btn.active {
-      background: linear-gradient(135deg, #e01b39, #ff6b2b);
-      color: #fff;
+      background: linear-gradient(135deg, #e6be6a, #c89636);
+      color: #12100b;
       border-color: var(--gold);
       box-shadow: 0 8px 20px rgba(255, 49, 79, 0.36);
     }
@@ -340,8 +343,8 @@
       padding: 7px 12px;
       border-radius: 999px;
       border: 1px solid var(--border);
-      background: rgba(88, 15, 27, 0.72);
-      color: #ffe8eb;
+      background: rgba(28, 33, 46, 0.85);
+      color: var(--text);
       font-size: 0.82rem;
       font-weight: 600;
       cursor: pointer;
@@ -350,12 +353,12 @@
 
     .cat-chip:hover {
       border-color: var(--gold);
-      background: rgba(128, 20, 38, 0.88);
+      background: rgba(40, 47, 65, 0.95);
     }
 
     .cat-chip.active {
-      background: linear-gradient(135deg, #ff314f, #ff9d3b);
-      color: #1c0508;
+      background: linear-gradient(135deg, #f3d288, #d4a243);
+      color: #12100b;
       border-color: var(--gold);
       font-weight: 800;
     }
@@ -369,7 +372,7 @@
     }
 
     .post-card {
-      background: linear-gradient(160deg, rgba(56, 10, 18, 0.92), rgba(26, 5, 9, 0.96));
+      background: linear-gradient(160deg, rgba(22, 26, 37, 0.95), rgba(13, 15, 22, 0.98));
       border: 1px solid var(--border);
       border-radius: var(--radius);
       overflow: hidden;
@@ -381,18 +384,18 @@
 
     .post-card:hover {
       transform: translateY(-2px);
-      background: linear-gradient(160deg, rgba(72, 13, 23, 0.95), rgba(32, 6, 11, 0.98));
+      background: linear-gradient(160deg, rgba(28, 33, 47, 0.96), rgba(16, 19, 28, 0.99));
       border-color: var(--border-gold);
     }
 
     .post-card.pinned {
       border-color: var(--gold);
-      box-shadow: 0 0 0 1px rgba(255, 212, 121, 0.25), 0 14px 32px rgba(255, 49, 79, 0.2);
+      box-shadow: 0 0 0 1px rgba(230, 190, 106, 0.3), 0 14px 32px rgba(0, 0, 0, 0.55);
     }
 
     .post-media {
       width: 100%;
-      background: #120306;
+      background: #090b10;
       border-bottom: 1px solid var(--border);
     }
 
@@ -426,20 +429,20 @@
     }
 
     .badge-pin { background: rgba(255, 212, 121, 0.22); color: var(--gold); border: 1px solid rgba(255, 212, 121, 0.35); }
-    .badge-ad { background: rgba(255, 49, 79, 0.26); color: #ff99a8; border: 1px solid rgba(255, 49, 79, 0.4); }
+    .badge-ad { background: rgba(200, 62, 77, 0.18); color: #f29ca6; border: 1px solid rgba(200, 62, 77, 0.35); }
     .badge-cat { background: rgba(255, 255, 255, 0.09); color: #ffe6c2; }
     .badge-time { background: rgba(255, 255, 255, 0.06); color: var(--muted); font-weight: 500; }
 
     .post-title {
       font-size: 1.08rem;
       font-weight: 800;
-      color: #fff7f8;
+      color: var(--text);
       word-break: break-word;
     }
 
     .post-content {
       font-size: 0.9rem;
-      color: #f3cbd0;
+      color: var(--muted);
       white-space: pre-wrap;
       word-break: break-word;
       flex: 1;
@@ -463,7 +466,7 @@
       grid-column: 1 / -1;
       text-align: center;
       padding: 52px 20px;
-      background: linear-gradient(150deg, rgba(56, 10, 18, 0.86), rgba(28, 5, 9, 0.92));
+      background: linear-gradient(150deg, rgba(22, 26, 37, 0.9), rgba(13, 15, 22, 0.95));
       border: 1px dashed var(--border-gold);
       border-radius: var(--radius);
       color: var(--muted);
@@ -476,7 +479,7 @@
       right: 0;
       bottom: 0;
       z-index: 45;
-      background: linear-gradient(180deg, rgba(48, 8, 15, 0.96), rgba(22, 3, 7, 0.98));
+      background: linear-gradient(180deg, rgba(17, 20, 29, 0.96), rgba(9, 11, 16, 0.98));
       backdrop-filter: blur(14px);
       border-top: 1px solid var(--border-gold);
       padding: 6px 10px calc(6px + env(safe-area-inset-bottom));
@@ -503,14 +506,14 @@
     .app-nav-item.active,
     .app-nav-item:hover {
       color: var(--gold);
-      background: rgba(255, 49, 79, 0.18);
+      background: rgba(230, 190, 106, 0.15);
     }
 
     /* 弹窗遮罩与红色卡片模态框 */
     .modal-backdrop {
       position: fixed;
       inset: 0;
-      background: rgba(10, 2, 4, 0.8);
+      background: rgba(4, 5, 8, 0.82);
       backdrop-filter: blur(7px);
       z-index: 65;
       display: none;
@@ -526,7 +529,7 @@
       max-width: 560px;
       max-height: 90vh;
       overflow-y: auto;
-      background: linear-gradient(160deg, rgba(58, 10, 19, 0.97), rgba(24, 4, 8, 0.99));
+      background: linear-gradient(160deg, rgba(24, 28, 40, 0.98), rgba(12, 14, 21, 0.99));
       border: 1px solid var(--border-gold);
       border-radius: 20px;
       padding: 22px;
@@ -566,7 +569,7 @@
       padding: 10px 12px;
       border-radius: 11px;
       border: 1px solid var(--border);
-      background: rgba(20, 4, 8, 0.86);
+      background: rgba(10, 12, 18, 0.9);
       color: var(--text);
       font-size: 0.92rem;
     }
@@ -587,13 +590,13 @@
     .hint { font-size: 0.76rem; color: var(--muted); margin-top: 4px; }
 
     .notice-box-red {
-      background: rgba(255, 49, 79, 0.15);
+      background: rgba(230, 190, 106, 0.08);
       border: 1px solid var(--border);
       border-radius: 14px;
       padding: 14px;
       margin-bottom: 14px;
       font-size: 0.86rem;
-      color: #ffe7ea;
+      color: var(--text);
     }
 
     #posterPreviewBox { text-align: center; }
@@ -633,7 +636,7 @@
           <circle cx="44" cy="65" r="4.5" fill="rgba(184, 17, 41, 0.2)" />
         </svg>
         <div>
-          <span class="brand-name">大月亮 · 红色广场</span>
+          <span class="brand-name">大月亮 · 黑金殿堂</span>
           <span class="brand-sub">免费入驻 · 一键直连 TG · 置顶推广</span>
         </div>
       </a>
@@ -671,7 +674,7 @@
     <!-- 欢迎与 TG 一键连接红色卡片 -->
     <section class="hero-red-card">
       <div>
-        <h1>大月亮自由广告与社区广场</h1>
+        <h1>大月亮黑金广告与圈层广场</h1>
         <p>免费入驻发帖 → 后台审核上线 → 后期按需申请置顶广告。支持网页版、TG 小程序与手机 APP 体验。</p>
       </div>
       <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
@@ -711,7 +714,7 @@
 
     <!-- 帖子展示区 -->
     <section id="postsFeed" class="feed-grid">
-      <div class="empty-state">正在加载红色广场内容...</div>
+      <div class="empty-state">正在加载黑金广场内容...</div>
     </section>
   </main>
 
@@ -843,7 +846,7 @@
   <div id="posterModal" class="modal-backdrop" onclick="backdropClose(event, 'posterModal')">
     <div class="modal">
       <div class="modal-header">
-        <h2>生成「大月亮」红色分享海报</h2>
+        <h2>生成「大月亮」黑金分享海报</h2>
         <button class="close-btn" onclick="closeModal('posterModal')">&times;</button>
       </div>
       <div id="posterPreviewBox">
@@ -1144,7 +1147,7 @@
 
     async function loadPosts() {
       const feed = document.getElementById('postsFeed');
-      feed.innerHTML = '<div class="empty-state">正在加载红色广场内容...</div>';
+      feed.innerHTML = '<div class="empty-state">正在加载黑金广场内容...</div>';
 
       try {
         const { data, error } = await sb
