@@ -1725,49 +1725,106 @@
       }
     }
 
+    let activePosterPost = null;
+    let activePosterImageUrl = '';
     let extractedVideoFrameUrl = '';
     let activeVideoDuration = 10;
+    let frameSeekTimer = null;
+    let posterDrawSeq = 0;
 
-    function extractFrameFromVideoUrl(videoUrl, targetSec = 1.0) {
+    function extractPostImages(post) {
+      if (!post) return [];
+      const urls = [];
+      const pushUrl = u => {
+        if (typeof u === 'string') {
+          const s = u.trim();
+          if (s && !urls.includes(s)) urls.push(s);
+        }
+      };
+      if (Array.isArray(post.image_urls)) {
+        post.image_urls.forEach(pushUrl);
+      } else if (typeof post.image_urls === 'string' && post.image_urls.trim()) {
+        try {
+          const parsed = JSON.parse(post.image_urls);
+          if (Array.isArray(parsed)) parsed.forEach(pushUrl);
+        } catch (_) {
+          post.image_urls.split(/[,
+\s]+/).forEach(pushUrl);
+        }
+      }
+      if (post.image_url) {
+        if (typeof post.image_url === 'string' && post.image_url.trim().startsWith('[')) {
+          try {
+            const parsed = JSON.parse(post.image_url);
+            if (Array.isArray(parsed)) parsed.forEach(pushUrl);
+          } catch (_) {
+            pushUrl(post.image_url);
+          }
+        } else {
+          pushUrl(post.image_url);
+        }
+      }
+      return urls;
+    }
+
+    function buildPostShareUrl(post) {
+      try {
+        const base = new URL(SITE_URL);
+        if (post && post.id !== undefined && post.id !== null) {
+          base.searchParams.set('post', String(post.id));
+        }
+        return base.toString();
+      } catch (_) {
+        return SITE_URL;
+      }
+    }
+
+    function extractFrameFromVideoUrl(videoUrl, targetSec = 0.5) {
       return new Promise(resolve => {
-        if (!videoUrl) return resolve({ dataUrl: '', duration: 10 });
+        if (!videoUrl) return resolve({ dataUrl: '', duration: activeVideoDuration || 10 });
         const video = document.createElement('video');
         video.crossOrigin = 'anonymous';
         video.muted = true;
         video.playsInline = true;
-        video.preload = 'auto';
+        video.preload = 'metadata';
 
-        let settled = false;
+        let done = false;
         const finish = (res) => {
-          if (settled) return;
-          settled = true;
+          if (done) return;
+          done = true;
+          clearTimeout(guard);
+          try {
+            video.pause();
+            video.removeAttribute('src');
+            video.load();
+          } catch (_) {}
           resolve(res);
         };
 
-        const timer = setTimeout(() => {
+        const guard = setTimeout(() => {
           finish({ dataUrl: '', duration: activeVideoDuration || 10 });
-        }, 5500);
+        }, 2500);
 
-        const grabFrame = () => {
+        const grab = () => {
           try {
-            const vw = video.videoWidth || 640;
-            const vh = video.videoHeight || 360;
+            const vw = video.videoWidth;
+            const vh = video.videoHeight;
             if (!vw || !vh) {
-              clearTimeout(timer);
-              finish({ dataUrl: '', duration: video.duration || 10 });
+              finish({ dataUrl: '', duration: isFinite(video.duration) && video.duration > 0 ? video.duration : (activeVideoDuration || 10) });
               return;
             }
+            const maxSide = 720;
+            const scale = Math.min(1, maxSide / Math.max(vw, vh));
             const c = document.createElement('canvas');
-            c.width = vw;
-            c.height = vh;
+            c.width = Math.max(1, Math.round(vw * scale));
+            c.height = Math.max(1, Math.round(vh * scale));
             const g = c.getContext('2d');
-            g.drawImage(video, 0, 0, vw, vh);
-            const url = c.toDataURL('image/png');
-            clearTimeout(timer);
-            finish({ dataUrl: url, duration: isFinite(video.duration) && video.duration > 0 ? video.duration : 10 });
+            g.drawImage(video, 0, 0, c.width, c.height);
+            const url = c.toDataURL('image/jpeg', 0.85);
+            const dur = isFinite(video.duration) && video.duration > 0 ? video.duration : (activeVideoDuration || 10);
+            finish({ dataUrl: url, duration: dur });
           } catch (_) {
-            clearTimeout(timer);
-            finish({ dataUrl: '', duration: isFinite(video.duration) && video.duration > 0 ? video.duration : 10 });
+            finish({ dataUrl: '', duration: activeVideoDuration || 10 });
           }
         };
 
@@ -1775,18 +1832,25 @@
           const dur = isFinite(video.duration) && video.duration > 0 ? video.duration : 10;
           activeVideoDuration = dur;
           const safeTime = Math.min(Math.max(0.1, targetSec), Math.max(0.2, dur - 0.1));
+          if (Math.abs((video.currentTime || 0) - safeTime) < 0.05 && video.readyState >= 2) {
+            grab();
+            return;
+          }
           try {
             video.currentTime = safeTime;
           } catch (_) {
-            grabFrame();
+            grab();
           }
         }, { once: true });
 
-        video.addEventListener('seeked', grabFrame, { once: true });
-        video.addEventListener('error', () => {
-          clearTimeout(timer);
-          finish({ dataUrl: '', duration: 10 });
+        video.addEventListener('loadeddata', () => {
+          if (Math.abs((video.currentTime || 0) - targetSec) < 0.25) {
+            setTimeout(grab, 60);
+          }
         }, { once: true });
+
+        video.addEventListener('seeked', () => setTimeout(grab, 50), { once: true });
+        video.addEventListener('error', () => finish({ dataUrl: '', duration: activeVideoDuration || 10 }), { once: true });
 
         video.src = videoUrl;
         video.load();
@@ -1801,10 +1865,31 @@
       return imgs;
     }
 
-    async function onVideoFrameRangeChange(val) {
+    function onVideoFrameRangeChange(val) {
       const sec = parseFloat(val) || 0.5;
       const lbl = document.getElementById('videoFrameSecText');
       if (lbl) lbl.textContent = `${sec.toFixed(1)}s`;
+      if (frameSeekTimer) clearTimeout(frameSeekTimer);
+      frameSeekTimer = setTimeout(async () => {
+        if (!activePosterPost || !activePosterPost.video_url) return;
+        const res = await extractFrameFromVideoUrl(activePosterPost.video_url, sec);
+        if (res.duration) {
+          activeVideoDuration = res.duration;
+          const rangeEl = document.getElementById('videoFrameRange');
+          if (rangeEl) rangeEl.max = String(Math.max(1, Math.floor(activeVideoDuration * 10) / 10));
+        }
+        if (res.dataUrl) {
+          extractedVideoFrameUrl = res.dataUrl;
+          activePosterImageUrl = res.dataUrl;
+          renderPosterImageSelector(activePosterPost, activePosterImageUrl);
+          await drawPosterCanvas(activePosterPost, activePosterImageUrl);
+        }
+      }, 220);
+    }
+
+    async function captureVideoFrameToPoster() {
+      const rangeEl = document.getElementById('videoFrameRange');
+      const sec = rangeEl ? (parseFloat(rangeEl.value) || 0.5) : 0.5;
       if (!activePosterPost || !activePosterPost.video_url) return;
       const res = await extractFrameFromVideoUrl(activePosterPost.video_url, sec);
       if (res.dataUrl) {
@@ -1813,12 +1898,6 @@
         renderPosterImageSelector(activePosterPost, activePosterImageUrl);
         await drawPosterCanvas(activePosterPost, activePosterImageUrl);
       }
-    }
-
-    async function captureVideoFrameToPoster() {
-      const rangeEl = document.getElementById('videoFrameRange');
-      const sec = rangeEl ? (parseFloat(rangeEl.value) || 1.0) : 1.0;
-      await onVideoFrameRangeChange(sec);
     }
 
     function renderPosterImageSelector(post, selectedUrl) {
@@ -1854,7 +1933,7 @@
         const active = u === selectedUrl;
         const tag = (idx === 0 && extractedVideoFrameUrl && u === extractedVideoFrameUrl) ? '视频帧' : `图${idx + 1}`;
         return `<div style="position:relative; flex-shrink:0;">
-          <img src="${escapeHtml(u)}" crossorigin="anonymous" onclick="selectPosterImage(${idx})" style="width:56px; height:56px; object-fit:cover; border-radius:8px; cursor:pointer; display:block; border:2px solid ${active ? '#ffd479' : 'rgba(255,255,255,0.2)'};" alt="${tag}" />
+          <img src="${escapeHtml(u)}" crossorigin="anonymous" onclick="selectPosterImage(${idx})" style="width:52px; height:52px; object-fit:cover; border-radius:8px; cursor:pointer; display:block; border:2px solid ${active ? '#ffd479' : 'rgba(255,255,255,0.2)'};" alt="${tag}" />
           <span style="position:absolute; left:2px; bottom:2px; font-size:0.56rem; padding:0 3px; border-radius:4px; background:rgba(0,0,0,0.72); color:#ffd479;">${tag}</span>
         </div>`;
       }).join('');
@@ -1869,12 +1948,115 @@
       await drawPosterCanvas(activePosterPost, activePosterImageUrl);
     }
 
+    async function drawPosterCanvas(post, imageUrl) {
+      const seq = ++posterDrawSeq;
+      const canvas = document.getElementById('posterCanvas');
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      const W = canvas.width;
+      const H = canvas.height;
+      const shareUrl = buildPostShareUrl(post);
+      const rType = post.region_type || 'overseas';
+      const catText = rType === 'betting' ? '博彩大类' : `${regionName(rType)} · ${post.category || '综合'}`;
+      const tg = cleanTg(post.telegram);
+
+      // 1. 立即同步绘制完整海报骨架（品牌黑金底图 + 标题 + 联系方式 + 直达链接），确保秒出图不卡顿
+      ctx.clearRect(0, 0, W, H);
+      const bg = ctx.createLinearGradient(0, 0, 0, H);
+      bg.addColorStop(0, '#131620');
+      bg.addColorStop(0.55, '#0c0e15');
+      bg.addColorStop(1, '#07080c');
+      ctx.fillStyle = bg;
+      ctx.fillRect(0, 0, W, H);
+
+      ctx.strokeStyle = 'rgba(230, 190, 106, 0.42)';
+      ctx.lineWidth = 4;
+      ctx.strokeRect(26, 26, W - 52, H - 52);
+
+      drawMoonOnCanvas(ctx, 96, 98, 36);
+      ctx.fillStyle = '#ffe9ae';
+      ctx.font = 'bold 34px sans-serif';
+      ctx.fillText(`${SITE_NAME}黑金广场`, 150, 94);
+      ctx.fillStyle = '#b6b1a3';
+      ctx.font = '22px sans-serif';
+      ctx.fillText(`频道：${catText}`, 150, 128);
+
+      const mediaX = 56, mediaY = 166, mediaW = W - 112, mediaH = 520;
+      ctx.fillStyle = '#151924';
+      ctx.fillRect(mediaX, mediaY, mediaW, mediaH);
+      ctx.strokeStyle = 'rgba(230, 190, 106, 0.25)';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(mediaX, mediaY, mediaW, mediaH);
+
+      drawMoonOnCanvas(ctx, W / 2, mediaY + mediaH / 2 - 22, 64);
+      ctx.fillStyle = '#ffe9ae';
+      ctx.font = 'bold 26px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(`${SITE_NAME} · 官方推荐海报`, W / 2, mediaY + mediaH / 2 + 78);
+      ctx.textAlign = 'left';
+
+      ctx.fillStyle = '#f7f4eb';
+      ctx.font = 'bold 32px sans-serif';
+      const titleEndY = wrapText(ctx, post.title || `${SITE_NAME}精选内容`, 56, 730, W - 112, 42, 2);
+
+      ctx.fillStyle = '#d8d2c2';
+      ctx.font = '23px sans-serif';
+      const summaryLine = (post.content || '').replace(/\s+/g, ' ').trim();
+      wrapText(ctx, summaryLine, 56, Math.max(titleEndY + 8, 796), W - 112, 32, 2);
+
+      ctx.fillStyle = 'rgba(230, 190, 106, 0.1)';
+      ctx.fillRect(56, 886, W - 112, 232);
+      ctx.strokeStyle = 'rgba(230, 190, 106, 0.35)';
+      ctx.strokeRect(56, 886, W - 112, 232);
+
+      ctx.fillStyle = '#ffd479';
+      ctx.font = 'bold 24px sans-serif';
+      ctx.fillText('扫码查看 / 长按识别', 228, 932);
+      ctx.fillStyle = '#f7f4eb';
+      ctx.font = '21px sans-serif';
+      ctx.fillText(tg ? `Telegram：@${tg}` : `直达：${SITE_NAME}广场`, 228, 970);
+      ctx.fillStyle = '#b6b1a3';
+      ctx.font = '18px monospace';
+      wrapText(ctx, shareUrl, 228, 1006, W - 300, 24, 3);
+
+      // 2. 异步叠加配图与二维码（若期间用户又触发了新的绘制，则丢弃旧结果）
+      const [loadedImg, qrCanvas] = await Promise.all([
+        imageUrl ? loadImageSafe(imageUrl) : Promise.resolve(null),
+        buildQrCanvas(shareUrl, 132)
+      ]);
+      if (seq !== posterDrawSeq) return;
+
+      if (loadedImg) {
+        ctx.fillStyle = '#0a0c12';
+        ctx.fillRect(mediaX + 2, mediaY + 2, mediaW - 4, mediaH - 4);
+        const iw = loadedImg.naturalWidth || loadedImg.width || 1;
+        const ih = loadedImg.naturalHeight || loadedImg.height || 1;
+        const scale = Math.min((mediaW - 12) / iw, (mediaH - 12) / ih);
+        const dw = Math.round(iw * scale);
+        const dh = Math.round(ih * scale);
+        const dx = Math.round(mediaX + (mediaW - dw) / 2);
+        const dy = Math.round(mediaY + (mediaH - dh) / 2);
+        ctx.drawImage(loadedImg, dx, dy, dw, dh);
+      }
+
+      if (qrCanvas) {
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(74, 904, 140, 140);
+        ctx.drawImage(qrCanvas, 78, 908, 132, 132);
+      }
+    }
+
     async function generatePoster(postId) {
       const post = postsCache.find(p => String(p.id) === String(postId));
       if (!post) return;
       activePosterPost = post;
       extractedVideoFrameUrl = '';
       activeVideoDuration = 10;
+
+      const rangeEl = document.getElementById('videoFrameRange');
+      const secLbl = document.getElementById('videoFrameSecText');
+      if (rangeEl) rangeEl.value = '0.5';
+      if (secLbl) secLbl.textContent = '0.5s';
 
       const linkBox = document.getElementById('posterShareLinkBox');
       if (linkBox) linkBox.textContent = `海报直达链接：${buildPostShareUrl(post)}`;
@@ -1887,10 +2069,14 @@
       await drawPosterCanvas(post, activePosterImageUrl);
 
       if (post.video_url) {
-        const frameRes = await extractFrameFromVideoUrl(post.video_url, 1.0);
+        const frameRes = await extractFrameFromVideoUrl(post.video_url, 0.5);
+        if (activePosterPost !== post) return;
+        if (frameRes.duration) {
+          activeVideoDuration = frameRes.duration;
+          if (rangeEl) rangeEl.max = String(Math.max(1, Math.floor(activeVideoDuration * 10) / 10));
+        }
         if (frameRes.dataUrl) {
           extractedVideoFrameUrl = frameRes.dataUrl;
-          activeVideoDuration = frameRes.duration;
           if (!imgs.length) {
             activePosterImageUrl = frameRes.dataUrl;
           }
@@ -1898,74 +2084,6 @@
           await drawPosterCanvas(post, activePosterImageUrl);
         }
       }
-    }
-
-    async function canvasToPosterFile(fileName) {
-      const canvas = document.getElementById('posterCanvas');
-      if (!canvas || typeof canvas.toBlob !== 'function') return null;
-      const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
-      if (!blob) return null;
-      return new File([blob], fileName || `大月亮海报_${Date.now()}.png`, { type: 'image/png' });
-    }
-
-    async function sharePosterImageToAllPlatforms() {
-      if (!activePosterPost) return;
-      const file = await canvasToPosterFile(`大月亮海报_${Date.now()}.png`);
-      if (file && navigator.share && (!navigator.canShare || navigator.canShare({ files: [file] }))) {
-        try {
-          await navigator.share({
-            files: [file],
-            title: `${SITE_NAME}海报`
-          });
-          return;
-        } catch (err) {
-          if (err && err.name === 'AbortError') return;
-        }
-      }
-      downloadPoster();
-      alert('已为您生成并下载海报图片（PNG），请在各大平台直接发送该海报图片！');
-    }
-
-    async function sharePosterImageToTelegram() {
-      if (!activePosterPost) return;
-      const file = await canvasToPosterFile(`大月亮海报_${Date.now()}.png`);
-      if (file && navigator.share && (!navigator.canShare || navigator.canShare({ files: [file] }))) {
-        try {
-          await navigator.share({
-            files: [file],
-            title: `${SITE_NAME}海报`
-          });
-          return;
-        } catch (err) {
-          if (err && err.name === 'AbortError') return;
-        }
-      }
-      downloadPoster();
-      const tgWebApp = window.Telegram && window.Telegram.WebApp;
-      if (tgWebApp && typeof tgWebApp.openTelegramLink === 'function') {
-        tgWebApp.openTelegramLink('https://t.me/share/url?url=' + encodeURIComponent(buildPostShareUrl(activePosterPost)));
-      } else {
-        window.open('https://t.me/', '_blank', 'noopener');
-      }
-      alert('已生成并保存海报图片（PNG），请直接在 TG 中选择该海报图片发给好友或群聊！');
-    }
-
-    function copyPosterLinkOnly() {
-      if (!activePosterPost) return;
-      const url = buildPostShareUrl(activePosterPost);
-      navigator.clipboard?.writeText(url).then(() => {
-        alert('已复制海报直达链接：' + url);
-      }).catch(() => {
-        prompt('请手动复制海报直达链接：', url);
-      });
-    }
-
-    function downloadPoster() {
-      const canvas = document.getElementById('posterCanvas');
-      const link = document.createElement('a');
-      link.download = `大月亮海报_${Date.now()}.png`;
-      link.href = canvas.toDataURL('image/png');
-      link.click();
     }
 
     renderSubcategories();
