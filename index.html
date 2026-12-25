@@ -901,13 +901,32 @@
     </div>
   </div>
 
+  <!-- 真实 TG 授权登录弹窗 -->
+  <div id="tgAuthModal" class="modal-backdrop" onclick="backdropClose(event, 'tgAuthModal')">
+    <div class="modal" style="text-align:center;">
+      <div class="modal-header">
+        <h2>一键跳转 Telegram 登录</h2>
+        <button class="close-btn" onclick="closeModal('tgAuthModal')">&times;</button>
+      </div>
+      <div class="notice-box-red" style="text-align:left;">
+        <p style="margin-bottom:6px;">• <strong>在 TG 内打开网页/小程序</strong>：点击「一键连接 TG」会直接自动读取您的 TG 账号登录。</p>
+        <p>• <strong>在外部浏览器打开</strong>：请使用下方官方 Telegram 登录按钮完成授权，或跳转至 TG 机器人内自动登录。</p>
+      </div>
+      <div id="tgWidgetContainer" style="min-height:46px; display:flex; justify-content:center; align-items:center; margin:14px 0;"></div>
+      <div style="display:flex; gap:10px; justify-content:center; flex-wrap:wrap;">
+        <a id="tgDirectBotLoginLink" class="btn btn-tg" href="https://t.me/dayueliang_bot?start=login" target="_blank" rel="noopener">跳转 Telegram 客户端自动登录</a>
+        <button class="btn btn-red-card" onclick="closeModal('tgAuthModal')">取消</button>
+      </div>
+    </div>
+  </div>
+
   <script>
     // ====== 你的真实配置（已填好 Supabase 与域名，请按需替换客服与 USDT 地址） ======
     const SUPABASE_URL = 'https://bplklwqbznuqfgptvpfv.supabase.co';
     const SUPABASE_ANON_KEY = 'sb_publishable_p2qD1Uw6SQIMpXBMRMKQLQ_jRa772Un';
     const SITE_NAME = '大月亮';
     const SITE_URL = 'https://dayueliangjiejie.com';
-    const TG_BOT_USERNAME = 'dayueliang_bot'; // 接入 @BotFather 后改为你的机器人用户名（无需 @）
+    const TG_BOT_USERNAME = 'dayueliangjiejie_bot'; // 已绑定域名 https://www.dayueliangjiejie.com/
     const SUPPORT_TELEGRAM = 'your_cs_username';
     const SUPPORT_WHATSAPP = '60123456789';
     const USDT_NETWORK = 'TRC20';
@@ -1000,33 +1019,67 @@
       document.getElementById('tgStatusBadge').textContent = '⚡ 未连接 TG（可点击右侧连接）';
     }
 
-    function connectTelegramOneClick() {
-      const tgWebApp = window.Telegram && window.Telegram.WebApp;
-      const user = (tgWebApp && tgWebApp.initData && tgWebApp.initDataUnsafe && tgWebApp.initDataUnsafe.user) ? tgWebApp.initDataUnsafe.user : null;
-      if (user) {
-        connectedTgUser = user;
-        if (user.username) {
-          localStorage.setItem('dyl_tg_user', user.username);
-          document.getElementById('postTelegram').value = user.username;
-          document.getElementById('tgStatusBadge').textContent = `✅ 已连接 TG：@${user.username}`;
-          alert(`已自动连接 Telegram 账号 @${user.username}，发帖时将自动带出您的 TG！`);
-        } else {
-          document.getElementById('tgStatusBadge').textContent = `✅ 已连接 TG：${user.first_name || user.id}`;
-          alert('已连接您的 Telegram 账号，请在发帖表单补充您的 @用户名。');
+    // 真实 TG 跳转登录回调（Telegram Login Widget / Deep Link 回传授权后自动登录）
+    window.onTelegramAuth = function (tgUser) {
+      if (!tgUser || !tgUser.id) return;
+      connectedTgUser = tgUser;
+      const handle = tgUser.username ? `@${tgUser.username}` : `${tgUser.first_name || 'TG用户'} (ID:${tgUser.id})`;
+      document.getElementById('tgStatusBadge').textContent = `✅ 已通过 TG 授权登录：${handle}`;
+      const tgInput = document.getElementById('postTelegram');
+      if (tgInput) {
+        tgInput.value = tgUser.username || `id_${tgUser.id}`;
+      }
+      closeModal('tgAuthModal');
+    };
+
+    function parseTelegramAuthFromHash() {
+      const hash = window.location.hash || '';
+      if (!hash.includes('tgAuthResult=')) return;
+      try {
+        const raw = decodeURIComponent(hash.split('tgAuthResult=')[1].split('&')[0]);
+        const authData = JSON.parse(atob(raw));
+        if (authData && authData.id) {
+          window.onTelegramAuth(authData);
+          history.replaceState(null, '', window.location.pathname + window.location.search);
         }
+      } catch (_) {}
+    }
+
+    function connectTelegramOneClick() {
+      // 1. 若已在 Telegram 客户端/小程序内打开，直接读取当前 TG 登录账号并自动登录
+      const tgWebApp = window.Telegram && window.Telegram.WebApp;
+      const miniAppUser = (tgWebApp && tgWebApp.initDataUnsafe && tgWebApp.initDataUnsafe.user) ? tgWebApp.initDataUnsafe.user : null;
+      if (miniAppUser && miniAppUser.id) {
+        window.onTelegramAuth(miniAppUser);
         return;
       }
 
-      const manual = prompt('请输入您的 Telegram 用户名（无需 @，如 dayueliang_tg），或点击确定前往 TG 机器人打开小程序：', localStorage.getItem('dyl_tg_user') || '');
-      if (manual && manual.trim()) {
-        const cleaned = cleanTg(manual);
-        localStorage.setItem('dyl_tg_user', cleaned);
-        document.getElementById('postTelegram').value = cleaned;
-        document.getElementById('tgStatusBadge').textContent = `✅ 已连接 TG：@${cleaned}`;
-        alert(`已连接 @${cleaned}！`);
-      } else if (TG_BOT_USERNAME) {
-        window.open(`https://t.me/${cleanTg(TG_BOT_USERNAME)}`, '_blank', 'noopener');
+      // 2. 若在外部浏览器打开，弹出官方 Telegram Login Widget 登录窗，或直接跳转 Telegram 机器人/授权页完成登录
+      openTgAuthModal();
+    }
+
+    function openTgAuthModal() {
+      const modal = document.getElementById('tgAuthModal');
+      const box = document.getElementById('tgWidgetContainer');
+      const botLink = document.getElementById('tgDirectBotLoginLink');
+      const cleanBot = cleanTg(TG_BOT_USERNAME);
+      if (botLink && cleanBot) {
+        botLink.href = `https://t.me/${encodeURIComponent(cleanBot)}?start=login`;
       }
+      if (box) {
+        box.innerHTML = '';
+        if (cleanBot) {
+          const script = document.createElement('script');
+          script.async = true;
+          script.src = 'https://telegram.org/js/telegram-widget.js?22';
+          script.setAttribute('data-telegram-login', cleanBot);
+          script.setAttribute('data-size', 'large');
+          script.setAttribute('data-onauth', 'onTelegramAuth(user)');
+          script.setAttribute('data-request-access', 'write');
+          box.appendChild(script);
+        }
+      }
+      if (modal) modal.classList.add('show');
     }
 
     function copyUsdtAddress() {
@@ -1594,6 +1647,7 @@
 
     renderSubcategories();
     initTelegramAutoConnect();
+    parseTelegramAuthFromHash();
     maybeShowWelcomeModal();
     loadAds();
     loadPosts();
