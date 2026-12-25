@@ -1286,6 +1286,10 @@
       ['all', 'overseas', 'domestic', 'betting'].forEach(k => {
         document.getElementById('region-' + k).classList.toggle('active', k === region);
       });
+      renderSubcategories();
+      renderPosts();
+    }
+
   
     async function getPosterBlob() {
       const canvas = document.getElementById('posterCanvas');
