@@ -426,7 +426,7 @@
     .post-card {
       background: linear-gradient(160deg, rgba(22, 26, 37, 0.96), rgba(13, 15, 22, 0.99));
       border: 1px solid var(--border);
-      border-radius: var(--radius);
+      border-radius: 12px;
       overflow: hidden;
       display: flex;
       flex-direction: column;
@@ -437,38 +437,57 @@
       border-color: var(--gold);
     }
 
-    .post-media {
+    .post-compact-head {
+      display: flex;
+      align-items: flex-start;
+      gap: 9px;
+      padding: 9px 10px;
       width: 100%;
-      background: #090b10;
-      border-bottom: 1px solid var(--border);
     }
 
-    .post-media img,
-    .post-media video {
+    .post-thumb-box {
+      width: 56px;
+      height: 56px;
+      border-radius: 8px;
+      overflow: hidden;
+      background: #090b10;
+      border: 1px solid var(--border);
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.7rem;
+      color: var(--gold);
+      font-weight: 700;
+    }
+
+    .post-thumb-box img,
+    .post-thumb-box video {
       width: 100%;
-      max-height: 210px;
+      height: 100%;
       object-fit: cover;
       display: block;
     }
 
-    .post-body {
-      padding: 11px;
+    .post-main-col {
+      flex: 1 1 auto;
+      min-width: 0;
       display: flex;
       flex-direction: column;
-      gap: 7px;
-      width: 100%;
+      gap: 4px;
     }
 
     .badges {
       display: flex;
+      align-items: center;
       flex-wrap: wrap;
       gap: 4px;
     }
 
     .badge {
-      font-size: 0.68rem;
-      padding: 2px 6px;
-      border-radius: 6px;
+      font-size: 0.64rem;
+      padding: 1px 5px;
+      border-radius: 5px;
       font-weight: 700;
     }
 
@@ -478,33 +497,64 @@
     .badge-time { background: rgba(255, 255, 255, 0.06); color: var(--muted); font-weight: 500; }
 
     .post-title {
-      font-size: 0.94rem;
+      font-size: 0.88rem;
       font-weight: 800;
       color: var(--text);
-      overflow-wrap: anywhere;
-      word-break: break-word;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      cursor: pointer;
     }
 
-    .post-content {
-      font-size: 0.8rem;
+    .post-summary {
+      font-size: 0.74rem;
       color: var(--muted);
-      white-space: pre-wrap;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
       overflow-wrap: anywhere;
       word-break: break-word;
+      cursor: pointer;
     }
 
     .post-actions {
       display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
-      padding-top: 7px;
-      border-top: 1px solid var(--border);
+      align-items: center;
+      gap: 5px;
+      padding: 6px 10px 8px;
+      border-top: 1px solid rgba(230, 190, 106, 0.09);
     }
 
     .post-actions .btn {
-      padding: 6px 8px;
-      font-size: 0.74rem;
-      flex: 1 1 auto;
+      padding: 5px 7px;
+      font-size: 0.7rem;
+      flex: 1 1 0;
+    }
+
+    .detail-media-wrap {
+      margin-bottom: 10px;
+      border-radius: 10px;
+      overflow: hidden;
+      background: #090b10;
+      border: 1px solid var(--border);
+    }
+
+    .detail-media-wrap img,
+    .detail-media-wrap video {
+      width: 100%;
+      max-height: 260px;
+      object-fit: contain;
+      display: block;
+    }
+
+    .detail-content-full {
+      font-size: 0.82rem;
+      color: var(--text);
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+      word-break: break-word;
+      line-height: 1.55;
     }
 
     .empty-state {
@@ -904,6 +954,21 @@
     </div>
   </div>
 
+    <div id="postDetailModal" class="modal-backdrop" onclick="backdropClose(event, 'postDetailModal')">
+    <div class="modal">
+      <div class="modal-header">
+        <h2 id="detailModalTitle">帖子详情</h2>
+        <button class="close-btn" onclick="closeModal('postDetailModal')">&times;</button>
+      </div>
+      <div id="detailBadges" class="badges" style="margin-bottom:8px;"></div>
+      <div id="detailMediaBox"></div>
+      <div class="notice-box" style="margin-bottom:10px;">
+        <div id="detailContentText" class="detail-content-full"></div>
+      </div>
+      <div id="detailActionsBox" class="two-col-btns" style="margin-top:0;"></div>
+    </div>
+  </div>
+
   <div id="posterModal" class="modal-backdrop" onclick="backdropClose(event, 'posterModal')">
     <div class="modal">
       <div class="modal-header">
@@ -1151,7 +1216,7 @@
 
     document.addEventListener('keydown', function (e) {
       if (e.key === 'Escape') {
-        ['lightboxModal', 'supportModal', 'posterModal', 'usdtModal', 'postModal', 'welcomeModal', 'tgAuthModal'].forEach(id => closeModal(id));
+        ['lightboxModal', 'supportModal', 'postDetailModal', 'posterModal', 'usdtModal', 'postModal', 'welcomeModal', 'tgAuthModal'].forEach(id => closeModal(id));
       }
     });
 
@@ -1354,6 +1419,46 @@
       }
     }
 
+    function openPostDetail(postId) {
+      const post = postsCache.find(p => String(p.id) === String(postId));
+      if (!post) return;
+
+      const tg = cleanTg(post.telegram);
+      const wa = cleanWa(post.whatsapp);
+      const rType = post.region_type || 'overseas';
+      const catDisplay = rType === 'betting' ? '博彩' : `${regionName(rType)} · ${post.category || '综合'}`;
+
+      document.getElementById('detailModalTitle').textContent = post.title || '帖子详情';
+      document.getElementById('detailBadges').innerHTML = `
+        ${post.is_pinned ? '<span class="badge badge-pin">📌 置顶</span>' : ''}
+        ${post.is_ad ? '<span class="badge badge-ad">✨ 推广</span>' : ''}
+        <span class="badge badge-cat">${escapeHtml(catDisplay)}</span>
+        <span class="badge badge-time">${escapeHtml(formatTime(post.created_at))}</span>
+      `;
+
+      let mediaBlock = '';
+      if (post.video_url) {
+        mediaBlock += `<div class="detail-media-wrap"><video src="${escapeHtml(post.video_url)}" controls playsinline preload="metadata"></video></div>`;
+      }
+      if (post.image_url) {
+        mediaBlock += `<div class="detail-media-wrap"><img class="js-lightbox-img" data-fullsrc="${escapeHtml(post.image_url)}" src="${escapeHtml(post.image_url)}" crossorigin="anonymous" style="cursor:zoom-in;" alt="${escapeHtml(post.title || '详情图片')}" /></div>`;
+      }
+      document.getElementById('detailMediaBox').innerHTML = mediaBlock;
+      document.getElementById('detailContentText').textContent = post.content || '';
+
+      const actionButtons = [];
+      if (tg) {
+        actionButtons.push(`<a class="btn btn-tg" href="https://t.me/${escapeHtml(tg)}" target="_blank" rel="noopener">联系 TG (@${escapeHtml(tg)})</a>`);
+      }
+      if (wa) {
+        actionButtons.push(`<a class="btn btn-wa" href="https://wa.me/${escapeHtml(wa)}" target="_blank" rel="noopener">联系 WA</a>`);
+      }
+      actionButtons.push(`<button class="btn btn-poster" onclick="closeModal('postDetailModal'); generatePoster('${escapeHtml(String(post.id))}');">生成海报</button>`);
+      document.getElementById('detailActionsBox').innerHTML = actionButtons.join('');
+
+      document.getElementById('postDetailModal').classList.add('show');
+    }
+
     function renderPosts() {
       const feed = document.getElementById('postsFeed');
       const kw = (document.getElementById('searchInput')?.value || '').trim().toLowerCase();
@@ -1383,32 +1488,35 @@
         const wa = cleanWa(post.whatsapp);
         const rType = post.region_type || 'overseas';
         const catDisplay = rType === 'betting' ? '博彩' : `${regionName(rType)} · ${post.category || '综合'}`;
+        const shortDate = (post.created_at || '').slice(5, 10) || formatTime(post.created_at);
 
-        let mediaHtml = '';
-        if (post.video_url) {
-          mediaHtml += `<div class="post-media"><video src="${escapeHtml(post.video_url)}" controls playsinline preload="metadata"></video></div>`;
-        }
+        let thumbHtml = '<div class="post-thumb-box">图文</div>';
         if (post.image_url) {
-          mediaHtml += `<div class="post-media"><img class="js-lightbox-img" data-fullsrc="${escapeHtml(post.image_url)}" src="${escapeHtml(post.image_url)}" crossorigin="anonymous" loading="lazy" style="cursor:zoom-in;" alt="${escapeHtml(post.title)}" /></div>`;
+          thumbHtml = `<div class="post-thumb-box"><img src="${escapeHtml(post.image_url)}" crossorigin="anonymous" loading="lazy" alt="${escapeHtml(post.title)}" /></div>`;
+        } else if (post.video_url) {
+          thumbHtml = `<div class="post-thumb-box"><video src="${escapeHtml(post.video_url)}" preload="metadata" muted></video></div>`;
         }
 
         return `
           <article class="post-card ${post.is_pinned ? 'pinned' : ''}">
-            ${mediaHtml}
-            <div class="post-body">
-              <div class="badges">
-                ${post.is_pinned ? '<span class="badge badge-pin">📌 置顶</span>' : ''}
-                ${post.is_ad ? '<span class="badge badge-ad">✨ 推广</span>' : ''}
-                <span class="badge badge-cat">${escapeHtml(catDisplay)}</span>
-                <span class="badge badge-time">${escapeHtml(formatTime(post.created_at))}</span>
+            <div class="post-compact-head">
+              ${thumbHtml}
+              <div class="post-main-col">
+                <div class="badges">
+                  ${post.is_pinned ? '<span class="badge badge-pin">📌 置顶</span>' : ''}
+                  ${post.is_ad ? '<span class="badge badge-ad">✨ 推广</span>' : ''}
+                  <span class="badge badge-cat">${escapeHtml(catDisplay)}</span>
+                  <span class="badge badge-time">${escapeHtml(shortDate)}</span>
+                </div>
+                <h3 class="post-title" onclick="openPostDetail('${escapeHtml(String(post.id))}')">${escapeHtml(post.title)}</h3>
+                <p class="post-summary" onclick="openPostDetail('${escapeHtml(String(post.id))}')">${escapeHtml(post.content)}</p>
               </div>
-              <h3 class="post-title">${escapeHtml(post.title)}</h3>
-              <p class="post-content">${escapeHtml(post.content)}</p>
-              <div class="post-actions">
-                ${tg ? `<a class="btn btn-tg" href="https://t.me/${escapeHtml(tg)}" target="_blank" rel="noopener">TG</a>` : ''}
-                ${wa ? `<a class="btn btn-wa" href="https://wa.me/${escapeHtml(wa)}" target="_blank" rel="noopener">WA</a>` : ''}
-                <button class="btn btn-poster" onclick="generatePoster('${post.id}')">海报</button>
-              </div>
+            </div>
+            <div class="post-actions">
+              <button class="btn btn-dark" onclick="openPostDetail('${escapeHtml(String(post.id))}')">详情</button>
+              ${tg ? `<a class="btn btn-tg" href="https://t.me/${escapeHtml(tg)}" target="_blank" rel="noopener">TG</a>` : ''}
+              ${wa ? `<a class="btn btn-wa" href="https://wa.me/${escapeHtml(wa)}" target="_blank" rel="noopener">WA</a>` : ''}
+              <button class="btn btn-poster" onclick="generatePoster('${escapeHtml(String(post.id))}')">海报</button>
             </div>
           </article>
         `;
