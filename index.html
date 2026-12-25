@@ -985,7 +985,14 @@
           <div id="posterImageThumbs" style="display:flex; gap:6px; overflow-x:auto; padding-bottom:4px;"></div>
         </div>
         <div id="posterNoImageTip" class="notice-box" style="display:none; text-align:left; margin-bottom:8px;">
-          该条内容未检测到用户上传图片，已自动使用大月亮品牌底图生成带二维码和链接的海报。
+          该条内容未上传图片，已自动检测视频画面或使用大月亮品牌底图生成带二维码和链接的海报。
+        </div>
+        <div id="posterVideoFrameBar" style="display:none; margin-bottom:8px; text-align:left; background:rgba(255,255,255,0.04); border:1px solid var(--border); border-radius:9px; padding:7px 9px;">
+          <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:4px;">
+            <span style="font-size:0.72rem; color:var(--gold); font-weight:700;">🎬 视频截帧时间点：<strong id="videoFrameSecText">1.0s</strong></span>
+            <button type="button" class="btn btn-dark" style="padding:2px 7px; font-size:0.68rem;" onclick="captureVideoFrameToPoster()">重新截取当前帧</button>
+          </div>
+          <input id="videoFrameRange" type="range" min="0" max="10" step="0.5" value="1" style="width:100%; accent-color:#e6be6a;" oninput="onVideoFrameRangeChange(this.value)" />
         </div>
         <canvas id="posterCanvas" width="840" height="1180"></canvas>
         <div id="hiddenQrHolder" style="display:none;"></div>
@@ -1718,11 +1725,120 @@
       }
     }
 
+    let extractedVideoFrameUrl = '';
+    let activeVideoDuration = 10;
+
+    function extractFrameFromVideoUrl(videoUrl, targetSec = 1.0) {
+      return new Promise(resolve => {
+        if (!videoUrl) return resolve({ dataUrl: '', duration: 10 });
+        const video = document.createElement('video');
+        video.crossOrigin = 'anonymous';
+        video.muted = true;
+        video.playsInline = true;
+        video.preload = 'auto';
+
+        let settled = false;
+        const finish = (res) => {
+          if (settled) return;
+          settled = true;
+          resolve(res);
+        };
+
+        const timer = setTimeout(() => {
+          finish({ dataUrl: '', duration: activeVideoDuration || 10 });
+        }, 5500);
+
+        const grabFrame = () => {
+          try {
+            const vw = video.videoWidth || 640;
+            const vh = video.videoHeight || 360;
+            if (!vw || !vh) {
+              clearTimeout(timer);
+              finish({ dataUrl: '', duration: video.duration || 10 });
+              return;
+            }
+            const c = document.createElement('canvas');
+            c.width = vw;
+            c.height = vh;
+            const g = c.getContext('2d');
+            g.drawImage(video, 0, 0, vw, vh);
+            const url = c.toDataURL('image/png');
+            clearTimeout(timer);
+            finish({ dataUrl: url, duration: isFinite(video.duration) && video.duration > 0 ? video.duration : 10 });
+          } catch (_) {
+            clearTimeout(timer);
+            finish({ dataUrl: '', duration: isFinite(video.duration) && video.duration > 0 ? video.duration : 10 });
+          }
+        };
+
+        video.addEventListener('loadedmetadata', () => {
+          const dur = isFinite(video.duration) && video.duration > 0 ? video.duration : 10;
+          activeVideoDuration = dur;
+          const safeTime = Math.min(Math.max(0.1, targetSec), Math.max(0.2, dur - 0.1));
+          try {
+            video.currentTime = safeTime;
+          } catch (_) {
+            grabFrame();
+          }
+        }, { once: true });
+
+        video.addEventListener('seeked', grabFrame, { once: true });
+        video.addEventListener('error', () => {
+          clearTimeout(timer);
+          finish({ dataUrl: '', duration: 10 });
+        }, { once: true });
+
+        video.src = videoUrl;
+        video.load();
+      });
+    }
+
+    function getAllPosterImages(post) {
+      const imgs = extractPostImages(post);
+      if (extractedVideoFrameUrl && !imgs.includes(extractedVideoFrameUrl)) {
+        imgs.unshift(extractedVideoFrameUrl);
+      }
+      return imgs;
+    }
+
+    async function onVideoFrameRangeChange(val) {
+      const sec = parseFloat(val) || 0.5;
+      const lbl = document.getElementById('videoFrameSecText');
+      if (lbl) lbl.textContent = `${sec.toFixed(1)}s`;
+      if (!activePosterPost || !activePosterPost.video_url) return;
+      const res = await extractFrameFromVideoUrl(activePosterPost.video_url, sec);
+      if (res.dataUrl) {
+        extractedVideoFrameUrl = res.dataUrl;
+        activePosterImageUrl = res.dataUrl;
+        renderPosterImageSelector(activePosterPost, activePosterImageUrl);
+        await drawPosterCanvas(activePosterPost, activePosterImageUrl);
+      }
+    }
+
+    async function captureVideoFrameToPoster() {
+      const rangeEl = document.getElementById('videoFrameRange');
+      const sec = rangeEl ? (parseFloat(rangeEl.value) || 1.0) : 1.0;
+      await onVideoFrameRangeChange(sec);
+    }
+
     function renderPosterImageSelector(post, selectedUrl) {
       const picker = document.getElementById('posterImagePicker');
       const thumbsBox = document.getElementById('posterImageThumbs');
       const noImgTip = document.getElementById('posterNoImageTip');
-      const imgs = extractPostImages(post);
+      const videoBar = document.getElementById('posterVideoFrameBar');
+      const imgs = getAllPosterImages(post);
+
+      if (videoBar) {
+        if (post && post.video_url) {
+          videoBar.style.display = 'block';
+          const rangeEl = document.getElementById('videoFrameRange');
+          if (rangeEl) {
+            rangeEl.max = String(Math.max(1, Math.floor(activeVideoDuration * 10) / 10));
+          }
+        } else {
+          videoBar.style.display = 'none';
+        }
+      }
 
       if (noImgTip) {
         noImgTip.style.display = imgs.length === 0 ? 'block' : 'none';
@@ -1736,138 +1852,52 @@
       picker.style.display = 'block';
       thumbsBox.innerHTML = imgs.map((u, idx) => {
         const active = u === selectedUrl;
-        return `<img src="${escapeHtml(u)}" crossorigin="anonymous" onclick="selectPosterImage(${idx})" style="width:54px; height:54px; object-fit:cover; border-radius:8px; cursor:pointer; flex-shrink:0; border:2px solid ${active ? '#ffd479' : 'rgba(255,255,255,0.2)'};" alt="配图${idx + 1}" />`;
+        const tag = (idx === 0 && extractedVideoFrameUrl && u === extractedVideoFrameUrl) ? '视频帧' : `图${idx + 1}`;
+        return `<div style="position:relative; flex-shrink:0;">
+          <img src="${escapeHtml(u)}" crossorigin="anonymous" onclick="selectPosterImage(${idx})" style="width:56px; height:56px; object-fit:cover; border-radius:8px; cursor:pointer; display:block; border:2px solid ${active ? '#ffd479' : 'rgba(255,255,255,0.2)'};" alt="${tag}" />
+          <span style="position:absolute; left:2px; bottom:2px; font-size:0.56rem; padding:0 3px; border-radius:4px; background:rgba(0,0,0,0.72); color:#ffd479;">${tag}</span>
+        </div>`;
       }).join('');
     }
 
     async function selectPosterImage(idx) {
       if (!activePosterPost) return;
-      const imgs = extractPostImages(activePosterPost);
+      const imgs = getAllPosterImages(activePosterPost);
       if (!imgs[idx]) return;
       activePosterImageUrl = imgs[idx];
       renderPosterImageSelector(activePosterPost, activePosterImageUrl);
       await drawPosterCanvas(activePosterPost, activePosterImageUrl);
     }
 
-    async function drawPosterCanvas(post, chosenImageUrl) {
-      const canvas = document.getElementById('posterCanvas');
-      const ctx = canvas.getContext('2d');
-      const W = canvas.width, H = canvas.height;
-
-      const bgGrad = ctx.createLinearGradient(0, 0, W, H);
-      bgGrad.addColorStop(0, '#171a24');
-      bgGrad.addColorStop(0.55, '#0f1219');
-      bgGrad.addColorStop(1, '#08090d');
-      ctx.fillStyle = bgGrad;
-      ctx.fillRect(0, 0, W, H);
-
-      // 顶部品牌标识
-      drawMoonOnCanvas(ctx, 92, 74, 32);
-      ctx.fillStyle = '#ffd479';
-      ctx.font = 'bold 34px sans-serif';
-      ctx.fillText(SITE_NAME, 138, 82);
-      ctx.fillStyle = '#b6b1a3';
-      ctx.font = '20px sans-serif';
-      ctx.fillText('黑金广场 · 官方海报', 255, 80);
-
-      // 中央大面积展示用户上传的图片（不放长篇文案，突出图片本身）
-      const imgAreaX = 48;
-      const imgAreaY = 126;
-      const imgAreaW = W - 96;
-      const imgAreaH = 770;
-
-      ctx.fillStyle = 'rgba(255, 255, 255, 0.04)';
-      ctx.strokeStyle = 'rgba(230, 190, 106, 0.28)';
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.roundRect(imgAreaX, imgAreaY, imgAreaW, imgAreaH, 24);
-      ctx.fill();
-      ctx.stroke();
-
-      const postImg = await loadImageSafe(chosenImageUrl);
-      if (postImg) {
-        const pad = 16;
-        const innerX = imgAreaX + pad;
-        const innerY = imgAreaY + pad;
-        const innerW = imgAreaW - pad * 2;
-        const innerH = imgAreaH - pad * 2;
-
-        const imgRatio = postImg.width / postImg.height;
-        const boxRatio = innerW / innerH;
-        let drawW = innerW;
-        let drawH = innerH;
-        if (imgRatio > boxRatio) {
-          drawH = innerW / imgRatio;
-        } else {
-          drawW = innerH * imgRatio;
-        }
-        const drawX = innerX + (innerW - drawW) / 2;
-        const drawY = innerY + (innerH - drawH) / 2;
-
-        ctx.save();
-        ctx.beginPath();
-        ctx.roundRect(drawX, drawY, drawW, drawH, 16);
-        ctx.clip();
-        ctx.drawImage(postImg, drawX, drawY, drawW, drawH);
-        ctx.restore();
-      } else {
-        drawMoonOnCanvas(ctx, W / 2, imgAreaY + imgAreaH / 2 - 20, 96);
-        ctx.fillStyle = '#ffd479';
-        ctx.font = 'bold 34px sans-serif';
-        ctx.textAlign = 'center';
-        ctx.fillText('大月亮 · 官方推荐海报', W / 2, imgAreaY + imgAreaH / 2 + 115);
-        ctx.textAlign = 'left';
-      }
-
-      // 底部自动带二维码和直达链接
-      const footerY = 924;
-      const footerH = 208;
-      ctx.fillStyle = 'rgba(230, 190, 106, 0.09)';
-      ctx.strokeStyle = 'rgba(230, 190, 106, 0.36)';
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.roundRect(48, footerY, W - 96, footerH, 22);
-      ctx.fill();
-      ctx.stroke();
-
-      const shareUrl = buildPostShareUrl(post);
-      const qrSize = 152;
-      const qrCanvas = await buildQrCanvas(shareUrl, qrSize);
-      if (qrCanvas) {
-        ctx.fillStyle = '#ffffff';
-        ctx.beginPath();
-        ctx.roundRect(72, footerY + 20, qrSize + 16, qrSize + 16, 12);
-        ctx.fill();
-        ctx.drawImage(qrCanvas, 80, footerY + 28, qrSize, qrSize);
-      }
-
-      const infoX = 256;
-      ctx.fillStyle = '#ffd479';
-      ctx.font = 'bold 28px sans-serif';
-      ctx.fillText('扫码查看 / 长按识别', infoX, footerY + 56);
-
-      ctx.fillStyle = '#ffffff';
-      ctx.font = 'bold 22px sans-serif';
-      ctx.fillText('直达链接：', infoX, footerY + 96);
-
-      ctx.fillStyle = '#e6be6a';
-      ctx.font = '19px monospace';
-      wrapText(ctx, shareUrl, infoX, footerY + 128, W - infoX - 68, 25, 3);
-    }
-
     async function generatePoster(postId) {
       const post = postsCache.find(p => String(p.id) === String(postId));
       if (!post) return;
       activePosterPost = post;
-      const imgs = extractPostImages(post);
-      activePosterImageUrl = imgs[0] || '';
+      extractedVideoFrameUrl = '';
+      activeVideoDuration = 10;
 
       const linkBox = document.getElementById('posterShareLinkBox');
       if (linkBox) linkBox.textContent = `海报直达链接：${buildPostShareUrl(post)}`;
 
+      const imgs = extractPostImages(post);
+      activePosterImageUrl = imgs[0] || '';
+
       renderPosterImageSelector(post, activePosterImageUrl);
       document.getElementById('posterModal').classList.add('show');
       await drawPosterCanvas(post, activePosterImageUrl);
+
+      if (post.video_url) {
+        const frameRes = await extractFrameFromVideoUrl(post.video_url, 1.0);
+        if (frameRes.dataUrl) {
+          extractedVideoFrameUrl = frameRes.dataUrl;
+          activeVideoDuration = frameRes.duration;
+          if (!imgs.length) {
+            activePosterImageUrl = frameRes.dataUrl;
+          }
+          renderPosterImageSelector(post, activePosterImageUrl);
+          await drawPosterCanvas(post, activePosterImageUrl);
+        }
+      }
     }
 
     async function canvasToPosterFile(fileName) {
