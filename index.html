@@ -1678,55 +1678,6 @@
 
     let activePosterPost = null;
     let activePosterImageUrl = '';
-
-    function extractPostImages(post) {
-      if (!post) return [];
-      const urls = [];
-      const pushUrl = u => {
-        if (typeof u === 'string') {
-          const s = u.trim();
-          if (s && !urls.includes(s)) urls.push(s);
-        }
-      };
-      if (Array.isArray(post.image_urls)) {
-        post.image_urls.forEach(pushUrl);
-      } else if (typeof post.image_urls === 'string' && post.image_urls.trim()) {
-        try {
-          const parsed = JSON.parse(post.image_urls);
-          if (Array.isArray(parsed)) parsed.forEach(pushUrl);
-        } catch (_) {
-          post.image_urls.split(/[,\n\s]+/).forEach(pushUrl);
-        }
-      }
-      if (post.image_url) {
-        if (typeof post.image_url === 'string' && post.image_url.trim().startsWith('[')) {
-          try {
-            const parsed = JSON.parse(post.image_url);
-            if (Array.isArray(parsed)) parsed.forEach(pushUrl);
-          } catch (_) {
-            pushUrl(post.image_url);
-          }
-        } else {
-          pushUrl(post.image_url);
-        }
-      }
-      return urls;
-    }
-
-    function buildPostShareUrl(post) {
-      try {
-        const base = new URL(SITE_URL);
-        if (post && post.id !== undefined && post.id !== null) {
-          base.searchParams.set('post', String(post.id));
-        }
-        return base.toString();
-      } catch (_) {
-        return SITE_URL;
-      }
-    }
-
-    let activePosterPost = null;
-    let activePosterImageUrl = '';
     let extractedVideoFrameUrl = '';
     let activeVideoDuration = 10;
     let frameSeekTimer = null;
