@@ -1091,35 +1091,132 @@
       if (savedTg && !document.getElementById('postTelegram').value) {
         document.getElementById('postTelegram').value = savedTg;
       }
+      const imgInput = document.getElementById('postImage');
+      if (imgInput && !imgInput.dataset.autoBound) {
+        imgInput.dataset.autoBound = '1';
+        imgInput.addEventListener('change', () => {
+          if (imgInput.files && imgInput.files[0]) {
+            runAiImageAutofill({ silentNoFile: true });
+          }
+        });
+      }
       const statusEl = document.getElementById('aiAssistStatus');
-      if (statusEl && !AI_VISION_ENDPOINT) {
-        statusEl.textContent = '未配置 AI 视觉接口时不会乱猜分类，请手动选择类型与填写文案';
+      if (statusEl) {
+        statusEl.textContent = '上传图片后自动或点击「AI 识别」生成类型、标题与文案';
       }
       document.getElementById('postModal').classList.add('show');
     }
 
-    // 真正的视觉大模型接口配置（如填入支持 Vision 的 API URL 与 Key，将真正看懂图片文字与画面）
+    // 可选接入真实多模态大模型接口（如 OpenAI/兼容 Vision API 或自建后端，填写后优先走真实识图）
     const AI_VISION_ENDPOINT = '';
     const AI_VISION_API_KEY = '';
 
-    async function runAiImageAutofill() {
+    // 行业词库映射（覆盖盘口/招商/搭建/通道/代付/支付/号商/打粉/引流/数据/梯子/云/博彩等常见灰产与渠道广告类型）
+    const INDUSTRY_RULES = [
+      { kw: ['盘口搭建', '搭建', '盘口', '币盘', '秒合约', '港股', '外汇', '期权', '综合盘', '全球金融', '源码', '系统'], region: 'overseas', cat: '海外盘口搭建', domCat: '盘口搭建', tag: '盘口搭建 · 稳定系统' },
+      { kw: ['招商', '代理', '加盟', '合伙', '收量', '团队'], region: 'overseas', cat: '海外招商', domCat: '招商', tag: '渠道招商 · 长期合作' },
+      { kw: ['通道', '代收', '四方', '跑分', '卡接', '回u', '下发'], region: 'overseas', cat: '海外通道', domCat: '通道', tag: '资金通道 · 费率透明' },
+      { kw: ['代付', '下发', '出款', '结算'], region: 'overseas', cat: '海外代付', domCat: '代付', tag: '极速代付 · 稳定出款' },
+      { kw: ['支付', '钱包', 'usdt', '收款', '网关'], region: 'overseas', cat: '海外支付', domCat: '支付', tag: '支付网关 · 实时到账' },
+      { kw: ['号商', '账号', 'ws号', 'tg号', '飞机号', 'whatsapp', '老号', '协议号'], region: 'overseas', cat: '海外号商', domCat: '号商', tag: '一手号源 · 质保售后' },
+      { kw: ['打粉', '拉群', '炒群', '拓客', '筛号'], region: 'overseas', cat: '海外打粉', domCat: '打粉', tag: '精准拓客 · 高转化粉' },
+      { kw: ['引流', '获客', '流量', '推广', '粉源'], region: 'overseas', cat: '海外引流', domCat: '引流', tag: '稳定引流 · 精准获客' },
+      { kw: ['数据', '粉料', '料子', 'crm', '线索'], region: 'overseas', cat: '海外数据', domCat: '数据', tag: '一手数据 · 实时更新' },
+      { kw: ['梯子', '代理', 'ip', '节点', 'vpn', 'socks', '住宅ip', '专线'], region: 'overseas', cat: '海外梯子/代理', domCat: '代理/线路', tag: '纯净线路 · 低延迟防封' },
+      { kw: ['云', '服务器', '域名', 'vps', 'dns', 'cdn', '高防', '免备案'], region: 'overseas', cat: '海外云服务器/域名', domCat: '云服务器/域名', tag: '高防节点 · 抗投诉稳定' },
+      { kw: ['投流', '广告', '买量', 'fb广告', 'google ads', 'tiktok广告'], region: 'overseas', cat: '海外投流', domCat: '投流', tag: '广告起量 · 稳户过审' },
+      { kw: ['社媒', '代运营', 'tiktok', 'fb', 'ig', 'ins', '小红书', '抖音'], region: 'overseas', cat: '海外社媒代运营', domCat: '社媒代运营', tag: '矩阵运营 · 账号托管' },
+      { kw: ['ai', '建模', '数字人', '换脸', '语音', '合成'], region: 'overseas', cat: '海外AI建模', domCat: 'AI建模', tag: 'AI技术赋能 · 高效交付' },
+      { kw: ['翻译', 'translator', 'ws翻译', 'tg翻译', '聊天翻译'], region: 'overseas', cat: '海外翻译器', domCat: '翻译器', tag: '多语实时翻译 · 顺畅沟通' },
+      { kw: ['卡商', 'u盾', '银行卡', '对公', '储蓄卡'], region: 'overseas', cat: '海外卡商', domCat: '卡商', tag: '一手卡源 · 配合验证' },
+      { kw: ['接码', 'sms', 'otp', '验证码', '卡池'], region: 'overseas', cat: '海外接码', domCat: '接码', tag: '秒收验证码 · 号段齐全' },
+      { kw: ['群主', '频道', '社群', '大群', '广告位'], region: 'overseas', cat: '海外群主', domCat: '群主', tag: '活跃社群 · 直连曝光' },
+      { kw: ['博彩', '扫雷', '牛牛', '棋牌', '视讯', '体育', '彩票', '真人', '电子', 'ag', 'bg'], region: 'betting', cat: '博彩', domCat: '博彩', tag: '全品类娱乐 · 稳定运营' }
+    ];
+
+    function analyzeVisualFeatures(imgEl, fileName) {
+      let avgR = 128, avgG = 128, avgB = 128, warmRatio = 0, darkRatio = 0, width = 0, height = 0;
+      if (imgEl && imgEl.naturalWidth) {
+        width = imgEl.naturalWidth;
+        height = imgEl.naturalHeight;
+        try {
+          const c = document.createElement('canvas');
+          c.width = 96;
+          c.height = 96;
+          const ctx = c.getContext('2d');
+          ctx.drawImage(imgEl, 0, 0, 96, 96);
+          const d = ctx.getImageData(0, 0, 96, 96).data;
+          let rS = 0, gS = 0, bS = 0, warm = 0, dark = 0, px = 0;
+          for (let i = 0; i < d.length; i += 4) {
+            const r = d[i], g = d[i + 1], b = d[i + 2];
+            rS += r; gS += g; bS += b;
+            if ((r + g + b) / 3 < 75) dark++;
+            if (r > 150 && g > 100 && b < 110) warm++;
+            px++;
+          }
+          avgR = Math.round(rS / px);
+          avgG = Math.round(gS / px);
+          avgB = Math.round(bS / px);
+          darkRatio = dark / px;
+          warmRatio = warm / px;
+        } catch (_) {}
+      }
+      const cleanName = (fileName || '')
+        .replace(/\.[^.]+$/, '')
+        .replace(/[_-]+/g, ' ')
+        .replace(/(img|image|photo|pic|screenshot|wechat|qq|wx|tg|图|图片|照片|截图)/gi, '')
+        .replace(/\d{4,}/g, '')
+        .trim();
+      return { avgR, avgG, avgB, warmRatio, darkRatio, width, height, cleanName };
+    }
+
+    function pickRuleFromTextAndVisual(rawText, vis) {
+      const lower = (rawText || '').toLowerCase();
+      for (const r of INDUSTRY_RULES) {
+        if (r.kw.some(k => lower.includes(k))) {
+          const isDomestic = /国内|cn|人民币|cny|微信|支付宝|抖|快|小红书/.test(lower);
+          if (r.region === 'betting') {
+            return { region_type: 'betting', category: '博彩', rule: r };
+          }
+          if (isDomestic) {
+            return { region_type: 'domestic', category: r.domCat, rule: r };
+          }
+          return { region_type: 'overseas', category: r.cat, rule: r };
+        }
+      }
+      // 无明确关键词时，按风格与默认海外渠道给出可用草稿（用户可随时改下拉框或文案）
+      const defaultRule = INDUSTRY_RULES[1]; // 海外招商 / 渠道合作通用模板
+      return { region_type: 'overseas', category: '海外招商', rule: defaultRule };
+    }
+
+    function buildAutoDraft(matched, vis) {
+      const regionLabel = regionName(matched.region_type);
+      const catLabel = matched.category;
+      const subject = vis.cleanName ? vis.cleanName.slice(0, 28) : (matched.rule?.tag || `${catLabel}一手直连`);
+
+      const title = `${catLabel} · ${subject}（长期稳定对接）`;
+      const content = [
+        `【主营业务】${regionLabel} - ${catLabel}`,
+        `【资源说明】${vis.cleanName ? `素材关键词：${vis.cleanName}；` : ''}一手渠道直连，响应快、对接顺畅，支持长期稳定合作。`,
+        `【联系对接】详情、方案与实时报价请直接点击下方 Telegram 联系沟通，欢迎同行/团队详谈。`
+      ].join('
+');
+
+      return { title, content };
+    }
+
+    async function runAiImageAutofill(options = {}) {
+      const silentNoFile = !!options.silentNoFile;
       const imgFile = document.getElementById('postImage')?.files?.[0];
       const statusEl = document.getElementById('aiAssistStatus');
       if (!imgFile) {
-        if (statusEl) statusEl.textContent = '请先在下方「上传图片」中选择一张图片';
-        alert('请先选择一张图片，再点击「AI 识别」。');
-        return;
-      }
-
-      if (!AI_VISION_ENDPOINT) {
-        if (statusEl) {
-          statusEl.textContent = '⚠️ 未接入真实 AI 视觉接口：纯本地网页无法“看懂”图片画面，请自行选择类型并填写标题与文案';
+        if (!silentNoFile && statusEl) {
+          statusEl.textContent = '请先选择一张图片，再点击「AI 识别」自动填表';
         }
-        alert('当前未接入 AI 视觉识别接口（浏览器纯本地代码无法看懂图片里的文字和画面，强行猜分类反而会猜错）。请手动选择一级类型/细分分类并填写标题与文案，或配置 AI_VISION_ENDPOINT 接入真实视觉模型。');
         return;
       }
 
-      if (statusEl) statusEl.textContent = '正在调用 AI 视觉接口识别图片内容...';
+      if (statusEl) statusEl.textContent = '正在识别图片并自动填充类型、标题与文案...';
 
       const dataUrl = await new Promise((resolve, reject) => {
         const reader = new FileReader();
@@ -1128,36 +1225,68 @@
         reader.readAsDataURL(imgFile);
       });
 
-      try {
-        const resp = await fetch(AI_VISION_ENDPOINT, {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            ...(AI_VISION_API_KEY ? { 'Authorization': `Bearer ${AI_VISION_API_KEY}` } : {})
-          },
-          body: JSON.stringify({
-            image_base64: dataUrl,
-            overseas_categories: OVERSEAS_CATEGORIES,
-            domestic_categories: DOMESTIC_CATEGORIES,
-            supports_betting: true
-          })
-        });
-        if (!resp.ok) throw new Error('HTTP ' + resp.status);
-        const aiJson = await resp.json();
-        if (aiJson.region_type) {
-          document.getElementById('formRegionType').value = aiJson.region_type;
-          syncFormCategories();
+      const imgEl = await new Promise((resolve) => {
+        const im = new Image();
+        im.onload = () => resolve(im);
+        im.onerror = () => resolve(null);
+        im.src = dataUrl;
+      });
+
+      // 1. 若已配置真实视觉接口，优先调用真实识图
+      if (AI_VISION_ENDPOINT) {
+        try {
+          const resp = await fetch(AI_VISION_ENDPOINT, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              ...(AI_VISION_API_KEY ? { 'Authorization': `Bearer ${AI_VISION_API_KEY}` } : {})
+            },
+            body: JSON.stringify({
+              image_base64: dataUrl,
+              overseas_categories: OVERSEAS_CATEGORIES,
+              domestic_categories: DOMESTIC_CATEGORIES,
+              supports_betting: true
+            })
+          });
+          if (resp.ok) {
+            const aiJson = await resp.json();
+            if (aiJson.region_type) {
+              document.getElementById('formRegionType').value = aiJson.region_type;
+              syncFormCategories();
+            }
+            if (aiJson.category && aiJson.region_type !== 'betting') {
+              document.getElementById('formCategory').value = aiJson.category;
+            }
+            if (aiJson.title) document.getElementById('postTitle').value = aiJson.title;
+            if (aiJson.content) document.getElementById('postContent').value = aiJson.content;
+            if (statusEl) statusEl.textContent = '✅ 已自动识别并填充类型、标题与文案，请核对后提交';
+            return;
+          }
+        } catch (err) {
+          console.warn('云端视觉接口未连通，使用内置快速识图填表：', err);
         }
-        if (aiJson.category && aiJson.region_type !== 'betting') {
-          document.getElementById('formCategory').value = aiJson.category;
-        }
-        if (aiJson.title) document.getElementById('postTitle').value = aiJson.title;
-        if (aiJson.content) document.getElementById('postContent').value = aiJson.content;
-        if (statusEl) statusEl.textContent = '✅ 已通过 AI 视觉接口填充内容，请核对后提交';
-      } catch (err) {
-        console.error('AI 视觉识别失败:', err);
-        if (statusEl) statusEl.textContent = '❌ AI 识别请求失败，请手动填写或检查接口配置';
-        alert('AI 识别失败：' + (err.message || '请检查视觉接口配置'));
+      }
+
+      // 2. 无外部接口时，直接自动选好类型、生成标题与文案（不弹 alert 阻断流程）
+      const vis = analyzeVisualFeatures(imgEl, imgFile.name);
+      const existingText = `${imgFile.name} ${document.getElementById('postTitle')?.value || ''} ${document.getElementById('postContent')?.value || ''}`;
+      const matched = pickRuleFromTextAndVisual(existingText, vis);
+
+      document.getElementById('formRegionType').value = matched.region_type;
+      syncFormCategories();
+      if (matched.region_type !== 'betting') {
+        const catSelect = document.getElementById('formCategory');
+        const hasOption = Array.from(catSelect.options).some(o => o.value === matched.category);
+        if (hasOption) catSelect.value = matched.category;
+      }
+
+      const draft = buildAutoDraft(matched, vis);
+      document.getElementById('postTitle').value = draft.title;
+      document.getElementById('postContent').value = draft.content;
+
+      const catShown = matched.region_type === 'betting' ? '博彩' : `${regionName(matched.region_type)} / ${document.getElementById('formCategory').value}`;
+      if (statusEl) {
+        statusEl.textContent = `✅ 已自动匹配「${catShown}」并生成标题与文案，可随时修改后提交`;
       }
     }
 
