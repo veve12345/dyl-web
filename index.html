@@ -747,7 +747,7 @@
       </div>
       <div class="notice-box-red">
         <p style="font-weight:700; color:var(--gold); margin-bottom:6px;">免费入驻 · 审核上线 · 后期置顶广告</p>
-        <p>1. 支持选择<strong>海外</strong>（12项）、<strong>国内</strong>（12项）或<strong>博彩</strong>大类发布广告与信息。</p>
+        <p>1. 支持选择<strong>海外</strong>（18个细分分类）、<strong>国内</strong>（18个细分分类）或<strong>博彩</strong>独立大类发布内容。</p>
         <p>2. 在 TG 小程序或网页端均可一键连接 TG 账号，提交后由后台审核，通过后可申请置顶推广。</p>
         <p>3. 付费置顶或广告合作请查看 <strong>USDT 入款通知</strong> 并联系客服核对。</p>
       </div>
@@ -971,20 +971,25 @@
       return '海外';
     }
 
-    // Telegram Web App 自动连接逻辑
+    // Telegram Web App 自动连接逻辑（仅在真实 TG 小程序环境下读取当前登录用户，绝不自动乱填别人的账号）
     function initTelegramAutoConnect() {
+      try { localStorage.removeItem('dyl_tg_user'); } catch (_) {}
+      const tgInput = document.getElementById('postTelegram');
+      if (tgInput && tgInput.value === '') {
+        tgInput.value = '';
+      }
       const tgWebApp = window.Telegram && window.Telegram.WebApp;
-      if (tgWebApp) {
+      if (tgWebApp && tgWebApp.initData) {
         try {
           tgWebApp.ready();
           tgWebApp.expand();
           const user = tgWebApp.initDataUnsafe && tgWebApp.initDataUnsafe.user;
-          if (user) {
+          if (user && user.id) {
             connectedTgUser = user;
             const handle = user.username ? `@${user.username}` : `${user.first_name || 'TG用户'} (ID:${user.id})`;
             document.getElementById('tgStatusBadge').textContent = `✅ 已自动连接 TG：${handle}`;
-            if (user.username && !document.getElementById('postTelegram').value) {
-              document.getElementById('postTelegram').value = user.username;
+            if (user.username && tgInput && !tgInput.value) {
+              tgInput.value = user.username;
             }
             return;
           }
@@ -992,23 +997,16 @@
           console.warn('TG WebApp 初始化提示:', err);
         }
       }
-
-      const savedTg = localStorage.getItem('dyl_connected_tg');
-      if (savedTg) {
-        document.getElementById('tgStatusBadge').textContent = `✅ 已连接 TG：@${savedTg}`;
-        if (!document.getElementById('postTelegram').value) {
-          document.getElementById('postTelegram').value = savedTg;
-        }
-      }
+      document.getElementById('tgStatusBadge').textContent = '⚡ 未连接 TG（可点击右侧连接）';
     }
 
     function connectTelegramOneClick() {
       const tgWebApp = window.Telegram && window.Telegram.WebApp;
-      const user = tgWebApp && tgWebApp.initDataUnsafe && tgWebApp.initDataUnsafe.user;
+      const user = (tgWebApp && tgWebApp.initData && tgWebApp.initDataUnsafe && tgWebApp.initDataUnsafe.user) ? tgWebApp.initDataUnsafe.user : null;
       if (user) {
         connectedTgUser = user;
         if (user.username) {
-          localStorage.setItem('dyl_connected_tg', user.username);
+          localStorage.setItem('dyl_tg_user', user.username);
           document.getElementById('postTelegram').value = user.username;
           document.getElementById('tgStatusBadge').textContent = `✅ 已连接 TG：@${user.username}`;
           alert(`已自动连接 Telegram 账号 @${user.username}，发帖时将自动带出您的 TG！`);
@@ -1019,10 +1017,10 @@
         return;
       }
 
-      const manual = prompt('请输入您的 Telegram 用户名（无需 @，如 dayueliang_tg），或点击确定前往 TG 机器人打开小程序：', localStorage.getItem('dyl_connected_tg') || '');
+      const manual = prompt('请输入您的 Telegram 用户名（无需 @，如 dayueliang_tg），或点击确定前往 TG 机器人打开小程序：', localStorage.getItem('dyl_tg_user') || '');
       if (manual && manual.trim()) {
         const cleaned = cleanTg(manual);
-        localStorage.setItem('dyl_connected_tg', cleaned);
+        localStorage.setItem('dyl_tg_user', cleaned);
         document.getElementById('postTelegram').value = cleaned;
         document.getElementById('tgStatusBadge').textContent = `✅ 已连接 TG：@${cleaned}`;
         alert(`已连接 @${cleaned}！`);
@@ -1050,7 +1048,22 @@
       ['all', 'overseas', 'domestic', 'betting'].forEach(k => {
         document.getElementById('region-' + k).classList.toggle('active', k === region);
       });
-      renderSubcategories();
+      document.addEventListener('click', function (e) {
+      const img = e.target.closest('.js-lightbox-img');
+      if (img && img.dataset.fullsrc) {
+        openLightbox(img.dataset.fullsrc);
+      }
+    });
+
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape') {
+        ['lightboxModal', 'supportModal', 'posterModal', 'usdtModal', 'postModal', 'welcomeModal'].forEach(id => {
+          closeModal(id);
+        });
+      }
+    });
+
+    renderSubcategories();
       renderPosts();
     }
 
@@ -1099,9 +1112,11 @@
 
     function openPostModal() {
       syncFormCategories();
-      const savedTg = localStorage.getItem('dyl_connected_tg');
-      if (savedTg && !document.getElementById('postTelegram').value) {
-        document.getElementById('postTelegram').value = savedTg;
+      const tgInput = document.getElementById('postTelegram');
+      if (connectedTgUser && connectedTgUser.username) {
+        if (tgInput && !tgInput.value) tgInput.value = connectedTgUser.username;
+      } else if (tgInput && tgInput.value === '') {
+        tgInput.value = '';
       }
       document.getElementById('postModal').classList.add('show');
     }
@@ -1277,7 +1292,7 @@
           mediaHtml += `<div class="post-media"><video src="${escapeHtml(post.video_url)}" controls playsinline preload="metadata"></video></div>`;
         }
         if (post.image_url) {
-          mediaHtml += `<div class="post-media"><img src="${escapeHtml(post.image_url)}" crossorigin="anonymous" loading="lazy" style="cursor:zoom-in;" onclick="openLightbox('${escapeHtml(post.image_url)}')" alt="${escapeHtml(post.title)}" /></div>`;
+          mediaHtml += `<div class="post-media"><img class="js-lightbox-img" data-fullsrc="${escapeHtml(post.image_url)}" src="${escapeHtml(post.image_url)}" crossorigin="anonymous" loading="lazy" style="cursor:zoom-in;" alt="${escapeHtml(post.title)}" /></div>`;
         }
 
         return `
@@ -1572,7 +1587,7 @@
     function downloadPoster() {
       const canvas = document.getElementById('posterCanvas');
       const link = document.createElement('a');
-      link.download = `大月亮红色海报_${Date.now()}.png`;
+      link.download = `大月亮海报_${Date.now()}.png`;
       link.href = canvas.toDataURL('image/png');
       link.click();
     }
