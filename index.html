@@ -1134,6 +1134,7 @@
     function matchCategoryFromText(text, regionHint) {
       const t = (text || '').toLowerCase();
       const rules = [
+        { kw: ['招商搭建', '招商', '搭建', '盘口搭建', '币盘', '秒合约', '港股', '外汇', '期权', '综合盘', '全球金融', '解决方案'], region: 'overseas', cat: '招商', exactCat: '海外招商' },
         { kw: ['博彩', '扫雷', '牛牛', '盘口', '棋牌', '视讯', '体育', '彩票', 'bet', 'casino'], region: 'betting', cat: '博彩' },
         { kw: ['数据', '粉料', '料子', 'data', 'leads'], cat: '数据' },
         { kw: ['通道', '代收', '四方', 'pay', 'channel'], cat: '通道' },
@@ -1146,7 +1147,6 @@
         { kw: ['翻译', 'translator'], cat: '翻译器' },
         { kw: ['卡商', 'u盾', '银行卡', 'card'], cat: '卡商' },
         { kw: ['接码', 'sms', 'otp'], cat: '接码' },
-        { kw: ['招商', '代理', '加盟', '合作'], cat: '招商' },
         { kw: ['群主', '频道', '社群'], cat: '群主' },
         { kw: ['投流', '广告', '买量', 'ads'], cat: '投流' },
         { kw: ['社媒', '代运营', 'tiktok', 'fb', 'ig'], cat: '社媒代运营' },
@@ -1159,7 +1159,10 @@
           if (r.region === 'betting') {
             return { region_type: 'betting', category: '博彩' };
           }
-          const regionType = regionHint || (t.includes('国内') || t.includes('cn') ? 'domestic' : 'overseas');
+          const regionType = r.region || regionHint || (t.includes('国内') || t.includes('cn') ? 'domestic' : 'overseas');
+          if (r.exactCat) {
+            return { region_type: regionType, category: r.exactCat };
+          }
           const catName = regionType === 'overseas' ? `海外${r.cat}` : r.cat;
           const validList = regionType === 'overseas' ? OVERSEAS_CATEGORIES : DOMESTIC_CATEGORIES;
           const finalCat = validList.includes(catName) ? catName : (validList.includes(r.cat) ? r.cat : validList[0]);
@@ -1233,9 +1236,8 @@
       }
 
       const meta = analyzeImageColorAndKeywords(imgFile, imgEl);
-      const currentRegion = document.getElementById('formRegionType').value || 'overseas';
       const cleanedName = imgFile.name.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ').trim();
-      const matched = matchCategoryFromText(`${cleanedName} ${meta.nameLower}`, currentRegion);
+      const matched = matchCategoryFromText(`${cleanedName} ${meta.nameLower}`, null);
 
       document.getElementById('formRegionType').value = matched.region_type;
       syncFormCategories();
@@ -1244,16 +1246,24 @@
       }
 
       const catLabel = matched.region_type === 'betting' ? '博彩' : matched.category;
-      const toneHint = meta.isDark ? '深色视觉素材' : '明亮视觉素材';
-      const autoTitle = cleanedName && !/^(img|image|photo|screenshot|微信图片|qq图片)/i.test(cleanedName)
-        ? `${catLabel} · ${cleanedName.slice(0, 32)}`
-        : `${catLabel}优质资源直连 · 长期稳定合作`;
+      const isBuildOrInvest = /招商|搭建|盘口|币盘|港股|外汇|综合盘/i.test(`${cleanedName} ${catLabel}`);
+      const autoTitle = isBuildOrInvest
+        ? `招商搭建 · 全球金融一站式解决方案（币盘/港股/外汇/综合盘）`
+        : (cleanedName && !/^(img|image|photo|screenshot|微信图片|qq图片|^图$)/i.test(cleanedName)
+            ? `${catLabel} · ${cleanedName.slice(0, 32)}`
+            : `${catLabel}优质资源直连 · 长期稳定合作`);
 
-      const autoContent = [
-        `【业务类型】${regionName(matched.region_type)} - ${catLabel}（${toneHint}）`,
-        `【核心优势】一手直连、响应及时、支持长期稳定对接，详情与实时报价请点击下方 Telegram 联系咨询。`,
-        `【合作说明】欢迎同行/渠道/团队详谈，非诚勿扰，具体细节以沟通确认及后台审核为准。`
-      ].join('\n');
+      const autoContent = isBuildOrInvest
+        ? [
+            `【主营业务】招商搭建 · 全球金融市场一站式解决方案`,
+            `【核心模块】币盘（秒合约）/ 正规港股收量 / 外汇+期权秒合约 / 精聊综合盘`,
+            `【服务优势】专业团队、技术领先、安全稳定、售后无忧，欢迎详谈合作，详情联系 Telegram 咨询。`
+          ].join('\n')
+        : [
+            `【业务类型】${regionName(matched.region_type)} - ${catLabel}`,
+            `【核心优势】一手直连、响应及时、支持长期稳定对接，详情与实时报价请点击下方 Telegram 联系咨询。`,
+            `【合作说明】欢迎同行/渠道/团队详谈，非诚勿扰，具体细节以沟通确认及后台审核为准。`
+          ].join('\n');
 
       document.getElementById('postTitle').value = autoTitle;
       document.getElementById('postContent').value = autoContent;
