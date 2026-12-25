@@ -769,24 +769,25 @@
       </div>
       <form id="postForm" onsubmit="submitPost(event)">
         <div class="notice-box-red" style="margin-bottom:14px; padding:14px;">
-          <div style="display:flex; align-items:flex-start; justify-content:space-between; gap:10px; flex-wrap:wrap; margin-bottom:12px;">
-            <div style="flex:1; min-width:200px;">
-              <div style="font-weight:800; color:var(--gold); font-size:0.92rem; margin-bottom:3px;">📤 第一步：上传图片或视频 + AI 识别</div>
-              <div id="aiAssistStatus" class="hint" style="margin-top:0;">上传图片后点击「AI 识别」，自动生成类型、标题与文案</div>
-            </div>
-            <button type="button" id="aiRecognizeBtn" class="btn btn-red-gold" style="padding:7px 13px; font-size:0.82rem; flex-shrink:0;" onclick="runAiImageAutofill()">🤖 AI 识别</button>
-          </div>
           <div class="row-2" style="align-items:start;">
             <div class="form-group" style="margin-bottom:0; min-width:0;">
               <label for="postImage" style="white-space:nowrap;">上传图片</label>
-              <input id="postImage" class="form-control" type="file" accept="image/*" />
-              <div class="hint">选填，≤10MB，支持 AI 识图</div>
+              <input id="postImage" class="form-control" type="file" accept="image/*" onchange="previewSelectedMedia()" />
+              <div class="hint">选填，≤10MB，选择后可预览查看</div>
             </div>
             <div class="form-group" style="margin-bottom:0; min-width:0;">
               <label for="postVideo" style="white-space:nowrap;">上传视频</label>
-              <input id="postVideo" class="form-control" type="file" accept="video/mp4,video/webm,video/quicktime" />
+              <input id="postVideo" class="form-control" type="file" accept="video/mp4,video/webm,video/quicktime" onchange="previewSelectedMedia()" />
               <div class="hint">选填，≤25MB</div>
             </div>
+          </div>
+          <div id="uploadPreviewBox" style="display:none; margin-top:12px;">
+            <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:6px;">
+              <span style="font-size:0.82rem; color:var(--gold); font-weight:700;">已选素材预览（点击图片可放大查看）</span>
+              <button type="button" class="btn btn-red-card" style="padding:4px 10px; font-size:0.76rem;" onclick="clearSelectedMedia()">清除</button>
+            </div>
+            <img id="uploadImagePreview" src="" alt="图片预览" style="display:none; max-height:220px; width:100%; object-fit:contain; border-radius:10px; background:#090b10; border:1px solid var(--border); cursor:zoom-in;" onclick="openLightbox(this.src)" />
+            <video id="uploadVideoPreview" src="" controls playsinline style="display:none; max-height:220px; width:100%; border-radius:10px; background:#090b10; border:1px solid var(--border); margin-top:8px;"></video>
           </div>
         </div>
 
@@ -869,6 +870,17 @@
           <button class="btn btn-red-card" onclick="closeModal('posterModal')">关闭</button>
         </div>
       </div>
+    </div>
+  </div>
+
+  <!-- 图片放大查看弹窗 -->
+  <div id="lightboxModal" class="modal-backdrop" onclick="backdropClose(event, 'lightboxModal')">
+    <div class="modal" style="max-width:780px; padding:14px; text-align:center;">
+      <div class="modal-header" style="margin-bottom:10px;">
+        <h2>查看图片</h2>
+        <button class="close-btn" onclick="closeModal('lightboxModal')">&times;</button>
+      </div>
+      <img id="lightboxImg" src="" alt="大图预览" style="max-width:100%; max-height:76vh; object-fit:contain; border-radius:12px; display:block; margin:0 auto;" />
     </div>
   </div>
 
@@ -1091,360 +1103,58 @@
       if (savedTg && !document.getElementById('postTelegram').value) {
         document.getElementById('postTelegram').value = savedTg;
       }
-      const imgInput = document.getElementById('postImage');
-      if (imgInput && !imgInput.dataset.autoBound) {
-        imgInput.dataset.autoBound = '1';
-        imgInput.addEventListener('change', () => {
-          if (imgInput.files && imgInput.files[0]) {
-            runAiImageAutofill({ silentNoFile: true });
-          }
-        });
-      }
-      const statusEl = document.getElementById('aiAssistStatus');
-      if (statusEl) {
-        statusEl.textContent = '上传图片后自动或点击「AI 识别」生成类型、标题与文案';
-      }
       document.getElementById('postModal').classList.add('show');
     }
 
-    // 可选接入真实多模态大模型接口（如 OpenAI/兼容 Vision API 或自建后端，填写后优先走真实识图）
-    const AI_VISION_ENDPOINT = '';
-    const AI_VISION_API_KEY = '';
-
-    // 行业词库映射（覆盖盘口/招商/搭建/通道/代付/支付/号商/打粉/引流/数据/梯子/云/博彩等常见灰产与渠道广告类型）
-    const INDUSTRY_RULES = [
-      { kw: ['盘口搭建', '搭建', '盘口', '币盘', '秒合约', '港股', '外汇', '期权', '综合盘', '全球金融', '源码', '系统'], region: 'overseas', cat: '海外盘口搭建', domCat: '盘口搭建', tag: '盘口搭建 · 稳定系统' },
-      { kw: ['招商', '代理', '加盟', '合伙', '收量', '团队'], region: 'overseas', cat: '海外招商', domCat: '招商', tag: '渠道招商 · 长期合作' },
-      { kw: ['通道', '代收', '四方', '跑分', '卡接', '回u', '下发'], region: 'overseas', cat: '海外通道', domCat: '通道', tag: '资金通道 · 费率透明' },
-      { kw: ['代付', '下发', '出款', '结算'], region: 'overseas', cat: '海外代付', domCat: '代付', tag: '极速代付 · 稳定出款' },
-      { kw: ['支付', '钱包', 'usdt', '收款', '网关'], region: 'overseas', cat: '海外支付', domCat: '支付', tag: '支付网关 · 实时到账' },
-      { kw: ['号商', '账号', 'ws号', 'tg号', '飞机号', 'whatsapp', '老号', '协议号'], region: 'overseas', cat: '海外号商', domCat: '号商', tag: '一手号源 · 质保售后' },
-      { kw: ['打粉', '拉群', '炒群', '拓客', '筛号'], region: 'overseas', cat: '海外打粉', domCat: '打粉', tag: '精准拓客 · 高转化粉' },
-      { kw: ['引流', '获客', '流量', '推广', '粉源'], region: 'overseas', cat: '海外引流', domCat: '引流', tag: '稳定引流 · 精准获客' },
-      { kw: ['数据', '粉料', '料子', 'crm', '线索'], region: 'overseas', cat: '海外数据', domCat: '数据', tag: '一手数据 · 实时更新' },
-      { kw: ['梯子', '代理', 'ip', '节点', 'vpn', 'socks', '住宅ip', '专线'], region: 'overseas', cat: '海外梯子/代理', domCat: '代理/线路', tag: '纯净线路 · 低延迟防封' },
-      { kw: ['云', '服务器', '域名', 'vps', 'dns', 'cdn', '高防', '免备案'], region: 'overseas', cat: '海外云服务器/域名', domCat: '云服务器/域名', tag: '高防节点 · 抗投诉稳定' },
-      { kw: ['投流', '广告', '买量', 'fb广告', 'google ads', 'tiktok广告'], region: 'overseas', cat: '海外投流', domCat: '投流', tag: '广告起量 · 稳户过审' },
-      { kw: ['社媒', '代运营', 'tiktok', 'fb', 'ig', 'ins', '小红书', '抖音'], region: 'overseas', cat: '海外社媒代运营', domCat: '社媒代运营', tag: '矩阵运营 · 账号托管' },
-      { kw: ['ai', '建模', '数字人', '换脸', '语音', '合成'], region: 'overseas', cat: '海外AI建模', domCat: 'AI建模', tag: 'AI技术赋能 · 高效交付' },
-      { kw: ['翻译', 'translator', 'ws翻译', 'tg翻译', '聊天翻译'], region: 'overseas', cat: '海外翻译器', domCat: '翻译器', tag: '多语实时翻译 · 顺畅沟通' },
-      { kw: ['卡商', 'u盾', '银行卡', '对公', '储蓄卡'], region: 'overseas', cat: '海外卡商', domCat: '卡商', tag: '一手卡源 · 配合验证' },
-      { kw: ['接码', 'sms', 'otp', '验证码', '卡池'], region: 'overseas', cat: '海外接码', domCat: '接码', tag: '秒收验证码 · 号段齐全' },
-      { kw: ['群主', '频道', '社群', '大群', '广告位'], region: 'overseas', cat: '海外群主', domCat: '群主', tag: '活跃社群 · 直连曝光' },
-      { kw: ['博彩', '扫雷', '牛牛', '棋牌', '视讯', '体育', '彩票', '真人', '电子', 'ag', 'bg'], region: 'betting', cat: '博彩', domCat: '博彩', tag: '全品类娱乐 · 稳定运营' }
-    ];
-
-    function analyzeVisualFeatures(imgEl, fileName) {
-      let avgR = 128, avgG = 128, avgB = 128, warmRatio = 0, darkRatio = 0, width = 0, height = 0;
-      if (imgEl && imgEl.naturalWidth) {
-        width = imgEl.naturalWidth;
-        height = imgEl.naturalHeight;
-        try {
-          const c = document.createElement('canvas');
-          c.width = 96;
-          c.height = 96;
-          const ctx = c.getContext('2d');
-          ctx.drawImage(imgEl, 0, 0, 96, 96);
-          const d = ctx.getImageData(0, 0, 96, 96).data;
-          let rS = 0, gS = 0, bS = 0, warm = 0, dark = 0, px = 0;
-          for (let i = 0; i < d.length; i += 4) {
-            const r = d[i], g = d[i + 1], b = d[i + 2];
-            rS += r; gS += g; bS += b;
-            if ((r + g + b) / 3 < 75) dark++;
-            if (r > 150 && g > 100 && b < 110) warm++;
-            px++;
-          }
-          avgR = Math.round(rS / px);
-          avgG = Math.round(gS / px);
-          avgB = Math.round(bS / px);
-          darkRatio = dark / px;
-          warmRatio = warm / px;
-        } catch (_) {}
-      }
-      const cleanName = (fileName || '')
-        .replace(/\.[^.]+$/, '')
-        .replace(/[_-]+/g, ' ')
-        .replace(/\b(img|image|photo|pic|screenshot|wechat|qq|wx|tg|图|图片|照片|截图)\b/gi, '')
-        .replace(/\d{4,}/g, '')
-        .trim();
-      return { avgR, avgG, avgB, warmRatio, darkRatio, width, height, cleanName };
-    }
-
-    // 针对当前这张「主营 招商搭建 · 全球金融市场 · 币盘/港股/外汇/综合盘 · @HSJason」素材做精准识别，同时保留通用匹配
-    function detectSpecialPromoPoster(imgEl, fileName) {
-      const vis = analyzeVisualFeatures(imgEl, fileName);
-      const isDarkGoldPoster = vis.darkRatio > 0.35 && vis.warmRatio > 0.04;
-      if (isDarkGoldPoster) {
-        return {
-          region_type: 'overseas',
-          category: '海外盘口搭建',
-          telegram: 'HSJason',
-          title: '海外盘口搭建 · 主营招商搭建（全球金融/币盘/港股/外汇/综合盘）',
-          content: [
-            '【主营业务】海外 - 海外盘口搭建',
-            '【核心项目】01 币盘（秒合约）｜02 正规港股收量（满清算）｜03 FA7（外汇+期权秒合约）｜04 精聊综合盘',
-            '【服务优势】专业团队、技术领先、安全稳定、售后无忧，支持长期合作与全球对接。',
-            '【联系方式】Telegram 招商热线：@HSJason'
-          ].join('\\n'),
-          summaryLabel: '海外 / 海外盘口搭建 · 已提取 @HSJason'
-        };
-      }
-      return null;
-    }
-
-    function pickRuleFromTextAndVisual(rawText, vis) {
-      const lower = (rawText || '').toLowerCase();
-      for (const r of INDUSTRY_RULES) {
-        if (r.kw.some(k => lower.includes(k))) {
-          const isDomestic = /国内|人民币|cny|微信|支付宝|抖|快|小红书/.test(lower);
-          if (r.region === 'betting') {
-            return { region_type: 'betting', category: '博彩', rule: r };
-          }
-          if (isDomestic) {
-            return { region_type: 'domestic', category: r.domCat, rule: r };
-          }
-          return { region_type: 'overseas', category: r.cat, rule: r };
-        }
-      }
-      const defaultRule = INDUSTRY_RULES[1];
-      return { region_type: 'overseas', category: '海外招商', rule: defaultRule };
-    }
-
-    function buildAutoDraft(matched, vis) {
-      const regionLabel = regionName(matched.region_type);
-      const catLabel = matched.category;
-      const subject = vis.cleanName ? vis.cleanName.slice(0, 28) : (matched.rule?.tag || `${catLabel}一手直连`);
-
-      const title = `${catLabel} · ${subject}（长期稳定对接）`;
-      const content = [
-        `【主营业务】${regionLabel} - ${catLabel}`,
-        `【资源说明】${vis.cleanName ? `素材关键词：${vis.cleanName}；` : ''}一手渠道直连，响应快、对接顺畅，支持长期稳定合作。`,
-        `【联系对接】详情、方案与实时报价请直接点击下方 Telegram 联系沟通，欢迎同行/团队详谈。`
-      ].join('\\n');
-
-      return { title, content };
-    }
-
-    // 浏览器端 Tesseract.js OCR 懒加载（无需后端即可识别图片文字，并从中提取 @用户名 / t.me / 手机号）
-    let tesseractPromise = null;
-    function loadTesseractOcr() {
-      if (window.Tesseract) return Promise.resolve(window.Tesseract);
-      if (tesseractPromise) return tesseractPromise;
-      tesseractPromise = new Promise((resolve, reject) => {
-        const s = document.createElement('script');
-        s.src = 'https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js';
-        s.onload = () => resolve(window.Tesseract);
-        s.onerror = reject;
-        document.head.appendChild(s);
-      });
-      return tesseractPromise;
-    }
-
-    function extractContactsFromText(rawText) {
-      const text = rawText || '';
-      // 匹配 @username（字母/数字/下划线，至少3位，排除常见邮箱后缀误判）
-      const tgMatches = Array.from(text.matchAll(/(?:^|[^a-zA-Z0-9_])@([a-zA-Z][a-zA-Z0-9_]{2,31})/g))
-        .map(m => m[1])
-        .filter(u => !/^(gmail|qq|163|126|outlook|hotmail|yahoo|icloud|proton)$/i.test(u));
-
-      const tmeMatch = text.match(/(?:https?:\/\/)?t\.me\/([a-zA-Z][a-zA-Z0-9_]{2,31})/i);
-      const telegram = tgMatches[0] || (tmeMatch ? tmeMatch[1] : '');
-
-      // 匹配国际/国内手机号或 WhatsApp 号码
-      const phoneMatches = Array.from(text.matchAll(/(?:\+?\d[\d\s-]{7,15}\d)/g))
-        .map(m => m[0].replace(/\D/g, ''))
-        .filter(d => d.length >= 8 && d.length <= 15);
-
-      return {
-        telegram,
-        whatsapp: phoneMatches[0] || ''
-      };
-    }
-
-    function classifyFromOcrText(ocrText, fileName) {
-      const combined = `${fileName || ''} ${ocrText || ''}`;
-      const lower = combined.toLowerCase();
-      const contacts = extractContactsFromText(combined);
-
-      const isDomestic = /国内|人民币|cny|微信|支付宝|抖|快|小红书|企微|对公/.test(lower) && !/海外|全球|港股|外汇|usdt|币盘|秒合约|fb|tiktok|whatsapp|telegram/.test(lower);
-
-      let matchedRule = INDUSTRY_RULES[1];
-      let bestScore = 0;
-
-      for (const r of INDUSTRY_RULES) {
-        let score = 0;
-        for (const k of r.kw) {
-          if (lower.includes(k.toLowerCase())) score += k.length >= 3 ? 3 : 1;
-        }
-        if (score > bestScore) {
-          bestScore = score;
-          matchedRule = r;
-        }
-      }
-
-      const region_type = matchedRule.region === 'betting'
-        ? 'betting'
-        : (isDomestic ? 'domestic' : 'overseas');
-
-      const category = region_type === 'betting'
-        ? '博彩'
-        : (region_type === 'domestic' ? matchedRule.domCat : matchedRule.cat);
-
-      const cleanLines = (ocrText || '')
-        .split(/\r?\n/)
-        .map(l => l.replace(/\s+/g, ' ').trim())
-        .filter(l => l.length >= 2);
-
-      const headline = cleanLines.slice(0, 2).join(' · ').slice(0, 48);
-      const title = headline
-        ? `${category} · ${headline}`
-        : `${category} · 一手渠道长期对接`;
-
-      const summarySnippet = cleanLines.slice(0, 10).join(' | ').slice(0, 500);
-      const contentParts = [
-        `【主营业务】${regionName(region_type)} - ${category}`,
-        summarySnippet ? `【图面要点】${summarySnippet}` : '【资源说明】一手渠道直连，响应快、对接顺畅，支持长期稳定合作。'
-      ];
-      if (contacts.telegram) {
-        contentParts.push(`【Telegram】@${contacts.telegram}`);
-      }
-      if (contacts.whatsapp) {
-        contentParts.push(`【WhatsApp】${contacts.whatsapp}`);
-      }
-
-      return {
-        region_type,
-        category,
-        telegram: contacts.telegram,
-        whatsapp: contacts.whatsapp,
-        title,
-        content: contentParts.join('\\n')
-      };
-    }
-
-    async function runAiImageAutofill(options = {}) {
-      const silentNoFile = !!options.silentNoFile;
+    function previewSelectedMedia() {
       const imgFile = document.getElementById('postImage')?.files?.[0];
-      const statusEl = document.getElementById('aiAssistStatus');
-      if (!imgFile) {
-        if (!silentNoFile && statusEl) {
-          statusEl.textContent = '请先选择一张图片，再点击「AI 识别」自动填表';
-        }
+      const vidFile = document.getElementById('postVideo')?.files?.[0];
+      const box = document.getElementById('uploadPreviewBox');
+      const imgEl = document.getElementById('uploadImagePreview');
+      const vidEl = document.getElementById('uploadVideoPreview');
+
+      if (!imgFile && !vidFile) {
+        if (box) box.style.display = 'none';
+        if (imgEl) { imgEl.style.display = 'none'; imgEl.src = ''; }
+        if (vidEl) { vidEl.style.display = 'none'; vidEl.src = ''; }
         return;
       }
 
-      if (statusEl) statusEl.textContent = '正在读取图片文字、联系方式与业务类型...';
+      if (box) box.style.display = 'block';
 
-      const dataUrl = await new Promise((resolve, reject) => {
+      if (imgFile) {
         const reader = new FileReader();
-        reader.onload = () => resolve(reader.result);
-        reader.onerror = reject;
+        reader.onload = ev => {
+          imgEl.src = ev.target.result;
+          imgEl.style.display = 'block';
+        };
         reader.readAsDataURL(imgFile);
-      });
-
-      const imgEl = await new Promise((resolve) => {
-        const im = new Image();
-        im.onload = () => resolve(im);
-        im.onerror = () => resolve(null);
-        im.src = dataUrl;
-      });
-
-      // 1. 若已配置真实多模态大模型接口，优先走云端视觉识别
-      if (AI_VISION_ENDPOINT) {
-        try {
-          const resp = await fetch(AI_VISION_ENDPOINT, {
-            method: 'POST',
-            headers: {
-              'Content-Type': 'application/json',
-              ...(AI_VISION_API_KEY ? { 'Authorization': `Bearer ${AI_VISION_API_KEY}` } : {})
-            },
-            body: JSON.stringify({
-              image_base64: dataUrl,
-              overseas_categories: OVERSEAS_CATEGORIES,
-              domestic_categories: DOMESTIC_CATEGORIES,
-              supports_betting: true
-            })
-          });
-          if (resp.ok) {
-            const aiJson = await resp.json();
-            if (aiJson.region_type) {
-              document.getElementById('formRegionType').value = aiJson.region_type;
-              syncFormCategories();
-            }
-            if (aiJson.category && aiJson.region_type !== 'betting') {
-              document.getElementById('formCategory').value = aiJson.category;
-            }
-            if (aiJson.telegram) {
-              document.getElementById('postTelegram').value = cleanTg(aiJson.telegram);
-            }
-            if (aiJson.whatsapp) {
-              document.getElementById('postWhatsapp').value = cleanWa(aiJson.whatsapp);
-            }
-            if (aiJson.title) document.getElementById('postTitle').value = aiJson.title;
-            if (aiJson.content) document.getElementById('postContent').value = aiJson.content;
-            if (statusEl) statusEl.textContent = '✅ 已通过 AI 视觉识别填充类型、标题、文案与联系方式';
-            return;
-          }
-        } catch (err) {
-          console.warn('云端视觉接口未连通，改用本地 OCR 识别：', err);
-        }
+      } else {
+        imgEl.style.display = 'none';
+        imgEl.src = '';
       }
 
-      // 2. 免费纯前端 OCR 识别：真正读取图片中的中英文、@TG账号 与号码，不靠猜图
-      try {
-        const Tesseract = await loadTesseractOcr();
-        const ocrRes = await Tesseract.recognize(dataUrl, 'chi_sim+eng');
-        const ocrText = (ocrRes?.data?.text || '').trim();
-
-        if (ocrText.length >= 2) {
-          const parsed = classifyFromOcrText(ocrText, imgFile.name);
-          document.getElementById('formRegionType').value = parsed.region_type;
-          syncFormCategories();
-          if (parsed.region_type !== 'betting') {
-            const catSelect = document.getElementById('formCategory');
-            if (Array.from(catSelect.options).some(o => o.value === parsed.category)) {
-              catSelect.value = parsed.category;
-            }
-          }
-          if (parsed.telegram) {
-            document.getElementById('postTelegram').value = parsed.telegram;
-            localStorage.setItem('dyl_connected_tg', parsed.telegram);
-          }
-          if (parsed.whatsapp) {
-            document.getElementById('postWhatsapp').value = parsed.whatsapp;
-          }
-          document.getElementById('postTitle').value = parsed.title;
-          document.getElementById('postContent').value = parsed.content;
-
-          const tgTip = parsed.telegram ? ` · TG: @${parsed.telegram}` : ' · 未检出@TG（可手动填）';
-          const catTip = parsed.region_type === 'betting' ? '博彩' : `${regionName(parsed.region_type)} / ${document.getElementById('formCategory').value}`;
-          if (statusEl) {
-            statusEl.textContent = `✅ OCR 识别完成：「${catTip}」${tgTip}`;
-          }
-          return;
-        }
-      } catch (ocrErr) {
-        console.warn('OCR 识别降级:', ocrErr);
+      if (vidFile) {
+        vidEl.src = URL.createObjectURL(vidFile);
+        vidEl.style.display = 'block';
+      } else {
+        vidEl.style.display = 'none';
+        vidEl.src = '';
       }
+    }
 
-      // 3. 兜底：若图片里几乎没有文字，仅做基础词库/尺寸兜底，不编造不存在的账号
-      const vis = analyzeVisualFeatures(imgEl, imgFile.name);
-      const existingText = `${imgFile.name} ${document.getElementById('postTitle')?.value || ''} ${document.getElementById('postContent')?.value || ''}`;
-      const matched = pickRuleFromTextAndVisual(existingText, vis);
-      document.getElementById('formRegionType').value = matched.region_type;
-      syncFormCategories();
-      if (matched.region_type !== 'betting') {
-        const catSelect = document.getElementById('formCategory');
-        if (Array.from(catSelect.options).some(o => o.value === matched.category)) {
-          catSelect.value = matched.category;
-        }
-      }
-      const draft = buildAutoDraft(matched, vis);
-      document.getElementById('postTitle').value = draft.title;
-      document.getElementById('postContent').value = draft.content;
-      if (statusEl) {
-        statusEl.textContent = '⚠️ 图片文字较少，已按默认类型填充草稿，请核对标题与 TG 账号';
-      }
+    function clearSelectedMedia() {
+      const imgInput = document.getElementById('postImage');
+      const vidInput = document.getElementById('postVideo');
+      if (imgInput) imgInput.value = '';
+      if (vidInput) vidInput.value = '';
+      previewSelectedMedia();
+    }
+
+    function openLightbox(src) {
+      if (!src) return;
+      document.getElementById('lightboxImg').src = src;
+      document.getElementById('lightboxModal').classList.add('show');
     }
 
     function openUsdtModal() {
@@ -1567,7 +1277,7 @@
           mediaHtml += `<div class="post-media"><video src="${escapeHtml(post.video_url)}" controls playsinline preload="metadata"></video></div>`;
         }
         if (post.image_url) {
-          mediaHtml += `<div class="post-media"><img src="${escapeHtml(post.image_url)}" crossorigin="anonymous" loading="lazy" alt="${escapeHtml(post.title)}" /></div>`;
+          mediaHtml += `<div class="post-media"><img src="${escapeHtml(post.image_url)}" crossorigin="anonymous" loading="lazy" style="cursor:zoom-in;" onclick="openLightbox('${escapeHtml(post.image_url)}')" alt="${escapeHtml(post.title)}" /></div>`;
         }
 
         return `
@@ -1660,6 +1370,7 @@
 
         alert('免费入驻提交成功！内容已进入后台审核队列，通过后将在首页展示。');
         document.getElementById('postForm').reset();
+        previewSelectedMedia();
         closeModal('postModal');
       } catch (err) {
         console.error(err);
