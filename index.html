@@ -2,55 +2,61 @@
 <html lang="zh-CN">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>大月亮 — 自由发布 · 一键直连 · 海报分享</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#3a0912" />
+  <title>大月亮 — 自由发布 · 一键直连 TG · 置顶推广</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
   <style>
     :root {
-      --bg: #070b16;
-      --bg-soft: #0e1529;
-      --card: #121b33;
-      --card-hover: #172240;
-      --text: #f3f6ff;
-      --muted: #98a6c7;
+      --bg: #140507;
+      --bg-deep: #0c0204;
+      --red-card: #28090e;
+      --red-card-2: #360c14;
+      --red-card-hover: #420f19;
+      --red-banner: #5c111e;
+      --text: #fff5f6;
+      --muted: #e3b2b8;
+      --gold: #ffd479;
       --moon: #ffe38a;
-      --moon-glow: rgba(255, 227, 138, 0.35);
-      --accent: #5b8cff;
+      --moon-glow: rgba(255, 212, 121, 0.38);
+      --crimson: #ff314f;
+      --crimson-2: #b81129;
       --tg: #2aabee;
       --wa: #25d366;
-      --danger: #ff5c77;
-      --border: rgba(255, 255, 255, 0.09);
-      --radius: 16px;
+      --border: rgba(255, 130, 145, 0.22);
+      --border-gold: rgba(255, 212, 121, 0.38);
+      --radius: 18px;
     }
 
-    * { box-sizing: border-box; margin: 0; padding: 0; }
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
 
     body {
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Microsoft YaHei", sans-serif;
       background:
-        radial-gradient(circle at 82% 8%, rgba(255, 227, 138, 0.14), transparent 34%),
-        radial-gradient(circle at 15% 20%, rgba(91, 140, 255, 0.12), transparent 40%),
-        var(--bg);
+        radial-gradient(circle at 85% 6%, rgba(255, 49, 79, 0.22), transparent 36%),
+        radial-gradient(circle at 15% 18%, rgba(255, 212, 121, 0.12), transparent 38%),
+        linear-gradient(180deg, #180508 0%, var(--bg) 52%, var(--bg-deep) 100%);
       color: var(--text);
       min-height: 100vh;
-      padding-bottom: 96px;
+      padding-bottom: 104px;
       line-height: 1.55;
     }
 
     .container {
-      max-width: 1120px;
+      max-width: 1160px;
       margin: 0 auto;
-      padding: 0 18px;
+      padding: 0 16px;
     }
 
-    /* 顶部导航 */
+    /* 顶部红色导航卡片 */
     header {
       position: sticky;
       top: 0;
-      z-index: 30;
+      z-index: 35;
       backdrop-filter: blur(14px);
-      background: rgba(7, 11, 22, 0.78);
+      background: linear-gradient(180deg, rgba(46, 8, 15, 0.92), rgba(24, 4, 8, 0.88));
       border-bottom: 1px solid var(--border);
     }
 
@@ -58,85 +64,92 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      height: 70px;
-      gap: 12px;
+      min-height: 68px;
+      gap: 10px;
+      padding: 8px 0;
     }
 
     .brand {
       display: flex;
       align-items: center;
-      gap: 12px;
+      gap: 10px;
       text-decoration: none;
       color: var(--text);
+      min-width: 0;
     }
 
     .moon-logo {
-      width: 44px;
-      height: 44px;
+      width: 42px;
+      height: 42px;
       flex-shrink: 0;
       filter: drop-shadow(0 0 12px var(--moon-glow));
     }
 
     .brand-name {
-      font-size: 1.3rem;
+      font-size: 1.25rem;
       font-weight: 800;
-      letter-spacing: 0.5px;
-      background: linear-gradient(135deg, #fff6cf 0%, var(--moon) 65%, #ffbe55 100%);
+      letter-spacing: 0.4px;
+      background: linear-gradient(135deg, #fff6cf 0%, var(--gold) 65%, #ff9d3b 100%);
       -webkit-background-clip: text;
       -webkit-text-fill-color: transparent;
+      display: block;
     }
 
     .brand-sub {
-      font-size: 0.75rem;
+      font-size: 0.72rem;
       color: var(--muted);
       display: block;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
 
     .nav-actions {
       display: flex;
       align-items: center;
-      gap: 10px;
+      gap: 8px;
+      flex-shrink: 0;
     }
 
     .btn {
       border: none;
-      border-radius: 10px;
-      padding: 10px 16px;
-      font-size: 0.9rem;
-      font-weight: 600;
+      border-radius: 11px;
+      padding: 9px 14px;
+      font-size: 0.86rem;
+      font-weight: 700;
       cursor: pointer;
       display: inline-flex;
       align-items: center;
       justify-content: center;
       gap: 6px;
       text-decoration: none;
-      transition: transform 0.15s ease, opacity 0.15s ease, background 0.15s ease;
+      transition: transform 0.14s ease, opacity 0.14s ease, filter 0.14s ease;
     }
 
     .btn:active { transform: scale(0.97); }
     .btn:disabled { opacity: 0.55; cursor: not-allowed; }
 
-    .btn-primary {
-      background: linear-gradient(135deg, var(--moon), #ffbe55);
-      color: #161208;
-      box-shadow: 0 4px 18px rgba(255, 208, 102, 0.25);
+    .btn-red-gold {
+      background: linear-gradient(135deg, #ff314f, #ff9d3b);
+      color: #1c0508;
+      box-shadow: 0 5px 18px rgba(255, 49, 79, 0.34);
     }
 
-    .btn-ghost {
-      background: rgba(255, 255, 255, 0.06);
+    .btn-red-card {
+      background: linear-gradient(135deg, rgba(112, 18, 33, 0.9), rgba(68, 10, 20, 0.95));
       color: var(--text);
       border: 1px solid var(--border);
     }
 
-    .btn-ghost:hover { background: rgba(255, 255, 255, 0.11); }
+    .btn-red-card:hover { filter: brightness(1.12); }
 
-    .btn-tg { background: rgba(42, 171, 238, 0.18); color: #67c7fa; border: 1px solid rgba(42, 171, 238, 0.35); }
-    .btn-wa { background: rgba(37, 211, 102, 0.18); color: #65eb97; border: 1px solid rgba(37, 211, 102, 0.35); }
-    .btn-poster { background: rgba(91, 140, 255, 0.18); color: #9dbaff; border: 1px solid rgba(91, 140, 255, 0.35); }
+    .btn-tg { background: rgba(42, 171, 238, 0.2); color: #79d1ff; border: 1px solid rgba(42, 171, 238, 0.38); }
+    .btn-wa { background: rgba(37, 211, 102, 0.2); color: #75f0a2; border: 1px solid rgba(37, 211, 102, 0.38); }
+    .btn-poster { background: linear-gradient(135deg, rgba(255, 49, 79, 0.25), rgba(255, 212, 121, 0.2)); color: var(--gold); border: 1px solid var(--border-gold); }
 
-    /* 广告横幅 */
-    .ad-banner-wrap {
-      margin-top: 18px;
+    /* 红色横幅与 USDT 入款通知卡片 */
+    .top-notices {
+      margin-top: 14px;
       display: grid;
       gap: 10px;
     }
@@ -145,85 +158,248 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 14px;
-      padding: 12px 16px;
-      border-radius: 14px;
-      background: linear-gradient(90deg, rgba(255, 227, 138, 0.12), rgba(91, 140, 255, 0.14));
-      border: 1px solid rgba(255, 227, 138, 0.28);
+      gap: 12px;
+      padding: 13px 16px;
+      border-radius: 16px;
+      background: linear-gradient(110deg, rgba(118, 16, 32, 0.92), rgba(62, 9, 18, 0.95));
+      border: 1px solid var(--border-gold);
       color: var(--text);
       text-decoration: none;
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.36);
     }
 
     .ad-banner img {
       height: 44px;
       width: auto;
-      max-width: 120px;
+      max-width: 110px;
       object-fit: cover;
       border-radius: 8px;
     }
 
     .ad-tag {
       font-size: 0.72rem;
-      padding: 2px 8px;
+      padding: 2px 9px;
       border-radius: 999px;
-      background: rgba(255, 227, 138, 0.22);
-      color: var(--moon);
-      font-weight: 700;
+      background: linear-gradient(135deg, #ff314f, #ff9d3b);
+      color: #1c0508;
+      font-weight: 800;
       flex-shrink: 0;
     }
 
-    /* 顶部简介栏 */
-    .hero {
-      padding: 26px 0 14px;
+    .usdt-notice-card {
+      background: linear-gradient(120deg, rgba(98, 14, 27, 0.94), rgba(44, 7, 13, 0.96));
+      border: 1px solid var(--border-gold);
+      border-radius: 16px;
+      padding: 14px 16px;
       display: flex;
       flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
-      gap: 16px;
+      gap: 12px;
+      box-shadow: 0 10px 26px rgba(255, 49, 79, 0.16);
     }
 
-    .hero h1 { font-size: 1.5rem; margin-bottom: 4px; }
-    .hero p { color: var(--muted); font-size: 0.92rem; }
+    .usdt-title {
+      font-size: 0.92rem;
+      font-weight: 800;
+      color: var(--gold);
+      margin-bottom: 3px;
+    }
 
-    /* 帖子网格 */
+    .usdt-addr-line {
+      font-size: 0.8rem;
+      color: var(--muted);
+      word-break: break-all;
+    }
+
+    .usdt-code {
+      color: #fff3c4;
+      background: rgba(0, 0, 0, 0.35);
+      padding: 2px 7px;
+      border-radius: 6px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+
+    /* 红色欢迎头图区与 TG 一键连接条 */
+    .hero-red-card {
+      margin-top: 14px;
+      background: linear-gradient(140deg, rgba(102, 15, 29, 0.92), rgba(42, 7, 13, 0.96));
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 20px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      box-shadow: 0 14px 32px rgba(0, 0, 0, 0.42);
+    }
+
+    .hero-red-card h1 {
+      font-size: 1.42rem;
+      color: var(--gold);
+      margin-bottom: 4px;
+    }
+
+    .hero-red-card p {
+      color: var(--muted);
+      font-size: 0.88rem;
+    }
+
+    .tg-connect-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 13px;
+      border-radius: 999px;
+      background: rgba(255, 49, 79, 0.22);
+      border: 1px solid var(--border-gold);
+      font-size: 0.82rem;
+      color: #ffe7a8;
+      font-weight: 700;
+    }
+
+    /* 搜索与三大类型红色卡片区 */
+    .filter-panel-red {
+      margin-top: 14px;
+      background: linear-gradient(155deg, rgba(56, 10, 18, 0.92), rgba(28, 5, 9, 0.96));
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 16px;
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.38);
+    }
+
+    .search-row {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .search-input {
+      flex: 1;
+      padding: 11px 14px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: rgba(18, 4, 7, 0.85);
+      color: var(--text);
+      font-size: 0.92rem;
+    }
+
+    .search-input:focus {
+      outline: none;
+      border-color: var(--gold);
+    }
+
+    .region-tabs {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .region-card-btn {
+      padding: 11px 10px;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      background: linear-gradient(145deg, rgba(78, 14, 24, 0.85), rgba(38, 7, 12, 0.92));
+      color: var(--text);
+      font-size: 0.92rem;
+      font-weight: 800;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+      transition: transform 0.14s ease, border-color 0.14s ease, background 0.14s ease;
+    }
+
+    .region-card-btn span.sub-hint {
+      font-size: 0.7rem;
+      font-weight: 500;
+      color: var(--muted);
+    }
+
+    .region-card-btn.active {
+      background: linear-gradient(135deg, #e01b39, #ff6b2b);
+      color: #fff;
+      border-color: var(--gold);
+      box-shadow: 0 8px 20px rgba(255, 49, 79, 0.36);
+    }
+
+    .region-card-btn.active span.sub-hint {
+      color: #fff4cc;
+    }
+
+    .subcat-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .cat-chip {
+      padding: 7px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: rgba(88, 15, 27, 0.72);
+      color: #ffe8eb;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.14s ease;
+    }
+
+    .cat-chip:hover {
+      border-color: var(--gold);
+      background: rgba(128, 20, 38, 0.88);
+    }
+
+    .cat-chip.active {
+      background: linear-gradient(135deg, #ff314f, #ff9d3b);
+      color: #1c0508;
+      border-color: var(--gold);
+      font-weight: 800;
+    }
+
+    /* 帖子红色卡片网格 */
     .feed-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
-      gap: 18px;
-      margin-top: 12px;
+      grid-template-columns: repeat(auto-fill, minmax(315px, 1fr));
+      gap: 16px;
+      margin-top: 16px;
     }
 
     .post-card {
-      background: var(--card);
+      background: linear-gradient(160deg, rgba(56, 10, 18, 0.92), rgba(26, 5, 9, 0.96));
       border: 1px solid var(--border);
       border-radius: var(--radius);
       overflow: hidden;
       display: flex;
       flex-direction: column;
-      transition: transform 0.18s ease, border-color 0.18s ease, background 0.18s ease;
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.42);
+      transition: transform 0.16s ease, border-color 0.16s ease, background 0.16s ease;
     }
 
     .post-card:hover {
       transform: translateY(-2px);
-      background: var(--card-hover);
-      border-color: rgba(255, 227, 138, 0.28);
+      background: linear-gradient(160deg, rgba(72, 13, 23, 0.95), rgba(32, 6, 11, 0.98));
+      border-color: var(--border-gold);
     }
 
     .post-card.pinned {
-      border-color: rgba(255, 227, 138, 0.55);
-      box-shadow: 0 0 0 1px rgba(255, 227, 138, 0.15);
+      border-color: var(--gold);
+      box-shadow: 0 0 0 1px rgba(255, 212, 121, 0.25), 0 14px 32px rgba(255, 49, 79, 0.2);
     }
 
     .post-media {
       width: 100%;
-      background: #090e1c;
+      background: #120306;
       border-bottom: 1px solid var(--border);
     }
 
     .post-media img,
     .post-media video {
       width: 100%;
-      max-height: 280px;
+      max-height: 260px;
       object-fit: cover;
       display: block;
     }
@@ -245,23 +421,25 @@
     .badge {
       font-size: 0.72rem;
       padding: 2px 8px;
-      border-radius: 6px;
+      border-radius: 7px;
       font-weight: 700;
     }
 
-    .badge-pin { background: rgba(255, 227, 138, 0.2); color: var(--moon); }
-    .badge-ad { background: rgba(255, 190, 85, 0.2); color: #ffd178; }
+    .badge-pin { background: rgba(255, 212, 121, 0.22); color: var(--gold); border: 1px solid rgba(255, 212, 121, 0.35); }
+    .badge-ad { background: rgba(255, 49, 79, 0.26); color: #ff99a8; border: 1px solid rgba(255, 49, 79, 0.4); }
+    .badge-cat { background: rgba(255, 255, 255, 0.09); color: #ffe6c2; }
     .badge-time { background: rgba(255, 255, 255, 0.06); color: var(--muted); font-weight: 500; }
 
     .post-title {
       font-size: 1.08rem;
-      font-weight: 700;
+      font-weight: 800;
+      color: #fff7f8;
       word-break: break-word;
     }
 
     .post-content {
-      font-size: 0.92rem;
-      color: #cfd8f2;
+      font-size: 0.9rem;
+      color: #f3cbd0;
       white-space: pre-wrap;
       word-break: break-word;
       flex: 1;
@@ -276,7 +454,7 @@
     }
 
     .post-actions .btn {
-      padding: 8px 11px;
+      padding: 8px 10px;
       font-size: 0.82rem;
       flex: 1 1 auto;
     }
@@ -284,58 +462,75 @@
     .empty-state {
       grid-column: 1 / -1;
       text-align: center;
-      padding: 56px 20px;
-      background: var(--card);
-      border: 1px dashed var(--border);
+      padding: 52px 20px;
+      background: linear-gradient(150deg, rgba(56, 10, 18, 0.86), rgba(28, 5, 9, 0.92));
+      border: 1px dashed var(--border-gold);
       border-radius: var(--radius);
       color: var(--muted);
     }
 
-    /* 在线客服悬浮按钮 */
-    .cs-fab {
+    /* 移动端 APP 风格底部红金导航栏 */
+    .app-bottom-nav {
       position: fixed;
-      right: 20px;
-      bottom: 20px;
-      z-index: 40;
-      border-radius: 999px;
-      padding: 13px 18px;
-      background: linear-gradient(135deg, #3a7afe, #679eff);
-      color: #fff;
-      font-weight: 700;
-      font-size: 0.9rem;
-      border: none;
-      box-shadow: 0 8px 24px rgba(58, 122, 254, 0.4);
-      cursor: pointer;
-      display: flex;
-      align-items: center;
-      gap: 8px;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 45;
+      background: linear-gradient(180deg, rgba(48, 8, 15, 0.96), rgba(22, 3, 7, 0.98));
+      backdrop-filter: blur(14px);
+      border-top: 1px solid var(--border-gold);
+      padding: 6px 10px calc(6px + env(safe-area-inset-bottom));
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
     }
 
-    /* 弹窗遮罩 */
+    .app-nav-item {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-size: 0.74rem;
+      font-weight: 700;
+      padding: 6px 4px;
+      border-radius: 10px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+    }
+
+    .app-nav-item.active,
+    .app-nav-item:hover {
+      color: var(--gold);
+      background: rgba(255, 49, 79, 0.18);
+    }
+
+    /* 弹窗遮罩与红色卡片模态框 */
     .modal-backdrop {
       position: fixed;
       inset: 0;
-      background: rgba(3, 6, 14, 0.76);
-      backdrop-filter: blur(6px);
-      z-index: 60;
+      background: rgba(10, 2, 4, 0.8);
+      backdrop-filter: blur(7px);
+      z-index: 65;
       display: none;
       align-items: center;
       justify-content: center;
-      padding: 16px;
+      padding: 14px;
     }
 
     .modal-backdrop.show { display: flex; }
 
     .modal {
       width: 100%;
-      max-width: 540px;
+      max-width: 560px;
       max-height: 90vh;
       overflow-y: auto;
-      background: var(--bg-soft);
-      border: 1px solid var(--border);
-      border-radius: 18px;
+      background: linear-gradient(160deg, rgba(58, 10, 19, 0.97), rgba(24, 4, 8, 0.99));
+      border: 1px solid var(--border-gold);
+      border-radius: 20px;
       padding: 22px;
-      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.7);
     }
 
     .modal-header {
@@ -345,23 +540,23 @@
       margin-bottom: 16px;
     }
 
-    .modal-header h2 { font-size: 1.15rem; }
+    .modal-header h2 { font-size: 1.15rem; color: var(--gold); }
 
     .close-btn {
-      background: rgba(255, 255, 255, 0.07);
-      border: none;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid var(--border);
       color: var(--text);
       width: 32px;
       height: 32px;
-      border-radius: 8px;
+      border-radius: 9px;
       font-size: 1.1rem;
       cursor: pointer;
     }
 
-    .form-group { margin-bottom: 14px; }
+    .form-group { margin-bottom: 13px; }
     .form-group label {
       display: block;
-      font-size: 0.85rem;
+      font-size: 0.84rem;
       color: var(--muted);
       margin-bottom: 6px;
     }
@@ -369,19 +564,19 @@
     .form-control {
       width: 100%;
       padding: 10px 12px;
-      border-radius: 10px;
+      border-radius: 11px;
       border: 1px solid var(--border);
-      background: var(--card);
+      background: rgba(20, 4, 8, 0.86);
       color: var(--text);
       font-size: 0.92rem;
     }
 
     .form-control:focus {
       outline: none;
-      border-color: var(--moon);
+      border-color: var(--gold);
     }
 
-    textarea.form-control { min-height: 96px; resize: vertical; }
+    textarea.form-control { min-height: 92px; resize: vertical; }
 
     .row-2 {
       display: grid;
@@ -391,99 +586,212 @@
 
     .hint { font-size: 0.76rem; color: var(--muted); margin-top: 4px; }
 
-    /* 海报预览 */
-    #posterPreviewBox {
-      text-align: center;
+    .notice-box-red {
+      background: rgba(255, 49, 79, 0.15);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px;
+      margin-bottom: 14px;
+      font-size: 0.86rem;
+      color: #ffe7ea;
     }
 
+    #posterPreviewBox { text-align: center; }
     #posterCanvas {
       width: 100%;
       max-width: 420px;
       border-radius: 14px;
-      border: 1px solid var(--border);
+      border: 1px solid var(--border-gold);
       display: block;
       margin: 0 auto 14px;
     }
 
-    @media (max-width: 600px) {
+    @media (max-width: 720px) {
+      .region-tabs { grid-template-columns: repeat(2, 1fr); }
       .row-2 { grid-template-columns: 1fr; }
       .brand-sub { display: none; }
+      .hero-red-card { padding: 16px; }
     }
   </style>
 </head>
 <body>
   <header>
     <div class="container nav-inner">
-      <a href="#" class="brand">
-        <!-- 圆圆的大月亮 Logo -->
+      <a href="#" class="brand" onclick="resetAllFilters(); return false;">
         <svg class="moon-logo" viewBox="0 0 100 100" aria-hidden="true">
           <defs>
-            <radialGradient id="fullMoonGrad" cx="38%" cy="35%" r="65%">
-              <stop offset="0%" stop-color="#fffbe6" />
-              <stop offset="55%" stop-color="#ffe38a" />
-              <stop offset="100%" stop-color="#f2b84b" />
+            <radialGradient id="redMoonGrad" cx="38%" cy="35%" r="65%">
+              <stop offset="0%" stop-color="#fff8dc" />
+              <stop offset="55%" stop-color="#ffd479" />
+              <stop offset="100%" stop-color="#ff6b2b" />
             </radialGradient>
           </defs>
-          <circle cx="50" cy="50" r="46" fill="rgba(255, 227, 138, 0.16)" />
-          <circle cx="50" cy="50" r="36" fill="url(#fullMoonGrad)" />
-          <circle cx="38" cy="39" r="6" fill="rgba(214, 152, 46, 0.22)" />
-          <circle cx="62" cy="57" r="8" fill="rgba(214, 152, 46, 0.18)" />
-          <circle cx="44" cy="65" r="4.5" fill="rgba(214, 152, 46, 0.2)" />
+          <circle cx="50" cy="50" r="46" fill="rgba(255, 212, 121, 0.18)" />
+          <circle cx="50" cy="50" r="36" fill="url(#redMoonGrad)" />
+          <circle cx="38" cy="39" r="6" fill="rgba(184, 17, 41, 0.22)" />
+          <circle cx="62" cy="57" r="8" fill="rgba(184, 17, 41, 0.18)" />
+          <circle cx="44" cy="65" r="4.5" fill="rgba(184, 17, 41, 0.2)" />
         </svg>
         <div>
-          <span class="brand-name">大月亮</span>
-          <span class="brand-sub">自由发布 · 即时沟通 · 海报一键生成</span>
+          <span class="brand-name">大月亮 · 红色广场</span>
+          <span class="brand-sub">免费入驻 · 一键直连 TG · 置顶推广</span>
         </div>
       </a>
 
       <div class="nav-actions">
-        <button class="btn btn-ghost" onclick="openSupportModal()">在线客服</button>
-        <button class="btn btn-primary" onclick="openPostModal()">+ 发布内容</button>
+        <button class="btn btn-red-card" onclick="openUsdtModal()">USDT 入款通知</button>
+        <button class="btn btn-red-gold" onclick="openPostModal()">+ 免费发布</button>
       </div>
     </div>
   </header>
 
   <main class="container">
-    <!-- 顶部广告位 -->
-    <div id="adBannerList" class="ad-banner-wrap"></div>
+    <!-- 顶部广告横幅 + USDT 入款通知红色卡片 -->
+    <div class="top-notices">
+      <div id="adBannerList"></div>
 
-    <div class="hero">
-      <div>
-        <h1>大月亮广场</h1>
-        <p>上传文案、图片或视频，留下 Telegram / WhatsApp 联系方式；所有帖子可一键生成附带「大月亮」名称与官网二维码的海报。</p>
+      <div class="usdt-notice-card">
+        <div>
+          <div class="usdt-title">💎 USDT 入款通知 · 免费入驻 / 付费置顶核对</div>
+          <div class="usdt-addr-line">
+            支持网络：<strong id="usdtChainText" style="color:#fff;">TRC20</strong> ｜
+            收款地址：<span id="usdtAddrText" class="usdt-code">TYourUSDTAddressHerePleaseReplace</span>
+          </div>
+          <div class="usdt-addr-line" id="usdtNoteText">
+            转账完成后请保存交易哈希（TxID）或截图联系在线客服核对，确认入账后为您开通置顶/推广位。
+          </div>
+        </div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button class="btn btn-red-card" onclick="copyUsdtAddress()">复制地址</button>
+          <button class="btn btn-red-gold" onclick="openSupportModal()">联系客服核对</button>
+        </div>
       </div>
-      <button class="btn btn-ghost" onclick="loadPosts()">刷新列表</button>
     </div>
+
+    <!-- 欢迎与 TG 一键连接红色卡片 -->
+    <section class="hero-red-card">
+      <div>
+        <h1>大月亮自由广告与社区广场</h1>
+        <p>免费入驻发帖 → 后台审核上线 → 后期按需申请置顶广告。支持网页版、TG 小程序与手机 APP 体验。</p>
+      </div>
+      <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+        <div id="tgStatusBadge" class="tg-connect-pill">⚡ 一键连接 TG 准备就绪</div>
+        <button class="btn btn-tg" onclick="connectTelegramOneClick()">一键连接 TG</button>
+      </div>
+    </section>
+
+    <!-- 搜索 + 海外 / 国内 / 博彩 三大类型与细分分类红色卡片 -->
+    <section id="categorySection" class="filter-panel-red">
+      <div class="search-row">
+        <input id="searchInput" class="search-input" type="search" placeholder="搜索标题、文案、分类或 TG 关键词..." oninput="renderPosts()" />
+        <button class="btn btn-red-card" onclick="loadPosts()">刷新</button>
+      </div>
+
+      <div class="region-tabs">
+        <button id="region-all" class="region-card-btn active" onclick="selectRegion('all')">
+          全部频道
+          <span class="sub-hint">全站内容</span>
+        </button>
+        <button id="region-overseas" class="region-card-btn" onclick="selectRegion('overseas')">
+          海外类型
+          <span class="sub-hint">12 个细分</span>
+        </button>
+        <button id="region-domestic" class="region-card-btn" onclick="selectRegion('domestic')">
+          国内类型
+          <span class="sub-hint">12 个细分</span>
+        </button>
+        <button id="region-betting" class="region-card-btn" onclick="selectRegion('betting')">
+          博彩类型
+          <span class="sub-hint">独立大类</span>
+        </button>
+      </div>
+
+      <div id="subcatGrid" class="subcat-grid"></div>
+    </section>
 
     <!-- 帖子展示区 -->
     <section id="postsFeed" class="feed-grid">
-      <div class="empty-state">正在加载内容...</div>
+      <div class="empty-state">正在加载红色广场内容...</div>
     </section>
   </main>
 
-  <!-- 在线客服悬浮按钮 -->
-  <button class="cs-fab" onclick="openSupportModal()">💬 在线客服</button>
+  <!-- 移动端 APP 风格底部导航栏 -->
+  <nav class="app-bottom-nav" aria-label="底部导航">
+    <button class="app-nav-item active" onclick="resetAllFilters()">
+      <span>🏠</span>
+      <span>首页</span>
+    </button>
+    <button class="app-nav-item" onclick="scrollToCategories()">
+      <span>🗂️</span>
+      <span>分类</span>
+    </button>
+    <button class="app-nav-item" onclick="openPostModal()">
+      <span>➕</span>
+      <span>发布</span>
+    </button>
+    <button class="app-nav-item" onclick="openUsdtModal()">
+      <span>💎</span>
+      <span>USDT/客服</span>
+    </button>
+  </nav>
 
-  <!-- 发布弹窗 -->
+  <!-- 欢迎公告弹窗（首屏或按需打开，替代无关弹窗） -->
+  <div id="welcomeModal" class="modal-backdrop" onclick="backdropClose(event, 'welcomeModal')">
+    <div class="modal">
+      <div class="modal-header">
+        <h2>🌙 欢迎来到「大月亮」</h2>
+        <button class="close-btn" onclick="closeWelcomeModal()">&times;</button>
+      </div>
+      <div class="notice-box-red">
+        <p style="font-weight:700; color:var(--gold); margin-bottom:6px;">免费入驻 · 审核上线 · 后期置顶广告</p>
+        <p>1. 支持选择<strong>海外</strong>（12项）、<strong>国内</strong>（12项）或<strong>博彩</strong>大类发布广告与信息。</p>
+        <p>2. 在 TG 小程序或网页端均可一键连接 TG 账号，提交后由后台审核，通过后可申请置顶推广。</p>
+        <p>3. 付费置顶或广告合作请查看 <strong>USDT 入款通知</strong> 并联系客服核对。</p>
+      </div>
+      <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap;">
+        <label style="font-size:0.82rem; color:var(--muted); display:flex; align-items:center; gap:6px; cursor:pointer;">
+          <input id="hideWelcomeToday" type="checkbox" /> 今日不再弹出
+        </label>
+        <button class="btn btn-red-gold" onclick="closeWelcomeModal()">进入大月亮广场</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 发布弹窗（含 海外 / 国内 / 博彩 三大类型与细分联动） -->
   <div id="postModal" class="modal-backdrop" onclick="backdropClose(event, 'postModal')">
     <div class="modal">
       <div class="modal-header">
-        <h2>发布到「大月亮」</h2>
+        <h2>免费入驻 · 发布到「大月亮」</h2>
         <button class="close-btn" onclick="closeModal('postModal')">&times;</button>
       </div>
       <form id="postForm" onsubmit="submitPost(event)">
+        <div class="row-2">
+          <div class="form-group">
+            <label for="formRegionType">一级类型 *</label>
+            <select id="formRegionType" class="form-control" required onchange="syncFormCategories()">
+              <option value="overseas">海外类型</option>
+              <option value="domestic">国内类型</option>
+              <option value="betting">博彩类型（大类）</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="formCategory">细分分类 *</label>
+            <select id="formCategory" class="form-control" required></select>
+          </div>
+        </div>
+
         <div class="form-group">
           <label for="postTitle">标题 *</label>
-          <input id="postTitle" class="form-control" type="text" required maxlength="80" placeholder="请输入简短醒目的标题" />
+          <input id="postTitle" class="form-control" type="text" required maxlength="90" placeholder="请输入简短醒目的广告或信息标题" />
         </div>
         <div class="form-group">
           <label for="postContent">文案详情 *</label>
-          <textarea id="postContent" class="form-control" required maxlength="1500" placeholder="填写你想分享或推广的文案内容..."></textarea>
+          <textarea id="postContent" class="form-control" required maxlength="1800" placeholder="填写业务详情、价格/合作方式、TG 链接或说明..."></textarea>
         </div>
         <div class="row-2">
           <div class="form-group">
-            <label for="postTelegram">Telegram 用户名（选填）</label>
-            <input id="postTelegram" class="form-control" type="text" placeholder="例如：dayueliang_bot（无需 @）" />
+            <label for="postTelegram">Telegram 用户名（自动连接或手动填）</label>
+            <input id="postTelegram" class="form-control" type="text" placeholder="例如：dayueliang_tg（无需 @）" />
           </div>
           <div class="form-group">
             <label for="postWhatsapp">WhatsApp 手机号（选填）</label>
@@ -500,12 +808,34 @@
             <input id="postVideo" class="form-control" type="file" accept="video/mp4,video/webm,video/quicktime" />
           </div>
         </div>
-        <p class="hint">提交后进入审核队列，审核通过即可在首页公开展示与生成海报。</p>
+        <p class="hint">免费提交后进入后台审核队列，审核通过即可在首页公开展示，后期可联系客服申请置顶。</p>
         <div style="margin-top: 16px; display: flex; gap: 10px; justify-content: flex-end;">
-          <button type="button" class="btn btn-ghost" onclick="closeModal('postModal')">取消</button>
-          <button id="submitPostBtn" type="submit" class="btn btn-primary">提交审核</button>
+          <button type="button" class="btn btn-red-card" onclick="closeModal('postModal')">取消</button>
+          <button id="submitPostBtn" type="submit" class="btn btn-red-gold">提交审核</button>
         </div>
       </form>
+    </div>
+  </div>
+
+  <!-- USDT 入款通知弹窗 -->
+  <div id="usdtModal" class="modal-backdrop" onclick="backdropClose(event, 'usdtModal')">
+    <div class="modal">
+      <div class="modal-header">
+        <h2>💎 USDT 入款通知与置顶说明</h2>
+        <button class="close-btn" onclick="closeModal('usdtModal')">&times;</button>
+      </div>
+      <div class="notice-box-red">
+        <p style="margin-bottom:8px;"><strong>收款网络：</strong><span id="modalUsdtChain" style="color:var(--gold);">TRC20</span></p>
+        <p style="margin-bottom:8px;"><strong>收款地址：</strong><span id="modalUsdtAddr" class="usdt-code">TYourUSDTAddressHerePleaseReplace</span></p>
+        <p style="color:var(--muted); font-size:0.84rem;">
+          • 平台支持免费入驻发帖；如需首页置顶、分类置顶或顶部红色横幅广告，请按约定金额转账至上方 USDT 地址。<br />
+          • 转账后请保留 <strong>TxID / 交易凭证</strong>，点击下方「联系在线客服」发送您的帖子标题与凭证，管理员核对后立即为您开启置顶。
+        </p>
+      </div>
+      <div style="display:flex; gap:10px; flex-wrap:wrap; justify-content:flex-end;">
+        <button class="btn btn-red-card" onclick="copyUsdtAddress()">复制 USDT 地址</button>
+        <button class="btn btn-red-gold" onclick="closeModal('usdtModal'); openSupportModal();">联系在线客服</button>
+      </div>
     </div>
   </div>
 
@@ -513,15 +843,15 @@
   <div id="posterModal" class="modal-backdrop" onclick="backdropClose(event, 'posterModal')">
     <div class="modal">
       <div class="modal-header">
-        <h2>生成「大月亮」分享海报</h2>
+        <h2>生成「大月亮」红色分享海报</h2>
         <button class="close-btn" onclick="closeModal('posterModal')">&times;</button>
       </div>
       <div id="posterPreviewBox">
         <canvas id="posterCanvas" width="840" height="1180"></canvas>
         <div id="hiddenQrHolder" style="display:none;"></div>
         <div style="display: flex; gap: 10px; justify-content: center; flex-wrap: wrap;">
-          <button class="btn btn-primary" onclick="downloadPoster()">下载海报 PNG</button>
-          <button class="btn btn-ghost" onclick="closeModal('posterModal')">关闭</button>
+          <button class="btn btn-red-gold" onclick="downloadPoster()">下载海报 PNG</button>
+          <button class="btn btn-red-card" onclick="closeModal('posterModal')">关闭</button>
         </div>
       </div>
     </div>
@@ -535,31 +865,52 @@
         <button class="close-btn" onclick="closeModal('supportModal')">&times;</button>
       </div>
       <p style="color: var(--muted); font-size: 0.9rem; margin-bottom: 16px;">
-        广告投放合作、置顶推广、投稿咨询或账号问题，请通过以下方式联系客服：
+        免费入驻咨询、置顶广告开通、USDT 入款核对或 TG 小程序对接，请直接联系官方客服：
       </p>
       <div style="display: grid; gap: 10px;">
         <a id="csTgLink" class="btn btn-tg" href="#" target="_blank" rel="noopener">Telegram 在线客服</a>
         <a id="csWaLink" class="btn btn-wa" href="#" target="_blank" rel="noopener">WhatsApp 在线客服</a>
       </div>
-      <!-- 如需接入第三方网页聊天插件（如 Tawk.to / Crisp），可在此处粘贴官方脚本 -->
     </div>
   </div>
 
   <script>
-    // ====== 你的真实配置（已填好 Supabase 与域名） ======
+    // ====== 你的真实配置（已填好 Supabase 与域名，请按需替换客服与 USDT 地址） ======
     const SUPABASE_URL = 'https://bplklwqbznuqfgptvpfv.supabase.co';
     const SUPABASE_ANON_KEY = 'sb_publishable_p2qD1Uw6SQIMpXBMRMKQLQ_jRa772Un';
     const SITE_NAME = '大月亮';
     const SITE_URL = 'https://dayueliangjiejie.com';
-    const SUPPORT_TELEGRAM = 'your_cs_username'; // 请按需替换为你的客服 TG 用户名（无需 @）
-    const SUPPORT_WHATSAPP = '60123456789';      // 请按需替换为你的客服 WA 号码（纯数字带区号）
-    // ==================================================
+    const TG_BOT_USERNAME = 'dayueliang_bot'; // 接入 @BotFather 后改为你的机器人用户名（无需 @）
+    const SUPPORT_TELEGRAM = 'your_cs_username';
+    const SUPPORT_WHATSAPP = '60123456789';
+    const USDT_NETWORK = 'TRC20';
+    const USDT_ADDRESS = 'TYourUSDTAddressHerePleaseReplace';
+    // =========================================================================
+
+    const OVERSEAS_CATEGORIES = [
+      '海外数据', '海外通道', '海外号商', '海外盘口搭建',
+      '海外打粉', '海外AI建模', '海外翻译器', '海外卡商',
+      '海外接码', '海外招商', '海外群主', '海外投流'
+    ];
+
+    const DOMESTIC_CATEGORIES = [
+      '数据', '通道', '号商', '盘口搭建',
+      '打粉', 'AI建模', '翻译器', '卡商',
+      '接码', '招商', '群主', '投流'
+    ];
 
     const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
     let postsCache = [];
+    let activeRegion = 'all';
+    let activeSubcat = 'all';
+    let connectedTgUser = null;
 
     document.getElementById('csTgLink').href = `https://t.me/${cleanTg(SUPPORT_TELEGRAM)}`;
-    document.getElementById('csWaLink').href = `https://wa.me/${cleanWa(SUPPORT_WHATSAPP)}?text=${encodeURIComponent('你好，我想咨询「大月亮」网站相关业务')}`;
+    document.getElementById('csWaLink').href = `https://wa.me/${cleanWa(SUPPORT_WHATSAPP)}?text=${encodeURIComponent('你好，我想咨询「大月亮」免费入驻 / 置顶广告 / USDT 入款核对')}`;
+    document.getElementById('usdtChainText').textContent = USDT_NETWORK;
+    document.getElementById('usdtAddrText').textContent = USDT_ADDRESS;
+    document.getElementById('modalUsdtChain').textContent = USDT_NETWORK;
+    document.getElementById('modalUsdtAddr').textContent = USDT_ADDRESS;
 
     function cleanTg(val) {
       return (val || '').trim().replace(/^@/, '').replace(/^https?:\/\/t\.me\//i, '');
@@ -583,8 +934,149 @@
       }
     }
 
+    function regionName(r) {
+      if (r === 'domestic') return '国内';
+      if (r === 'betting') return '博彩';
+      return '海外';
+    }
+
+    // Telegram Web App 自动连接逻辑
+    function initTelegramAutoConnect() {
+      const tgWebApp = window.Telegram && window.Telegram.WebApp;
+      if (tgWebApp) {
+        try {
+          tgWebApp.ready();
+          tgWebApp.expand();
+          const user = tgWebApp.initDataUnsafe && tgWebApp.initDataUnsafe.user;
+          if (user) {
+            connectedTgUser = user;
+            const handle = user.username ? `@${user.username}` : `${user.first_name || 'TG用户'} (ID:${user.id})`;
+            document.getElementById('tgStatusBadge').textContent = `✅ 已自动连接 TG：${handle}`;
+            if (user.username && !document.getElementById('postTelegram').value) {
+              document.getElementById('postTelegram').value = user.username;
+            }
+            return;
+          }
+        } catch (err) {
+          console.warn('TG WebApp 初始化提示:', err);
+        }
+      }
+
+      const savedTg = localStorage.getItem('dyl_connected_tg');
+      if (savedTg) {
+        document.getElementById('tgStatusBadge').textContent = `✅ 已连接 TG：@${savedTg}`;
+        if (!document.getElementById('postTelegram').value) {
+          document.getElementById('postTelegram').value = savedTg;
+        }
+      }
+    }
+
+    function connectTelegramOneClick() {
+      const tgWebApp = window.Telegram && window.Telegram.WebApp;
+      const user = tgWebApp && tgWebApp.initDataUnsafe && tgWebApp.initDataUnsafe.user;
+      if (user) {
+        connectedTgUser = user;
+        if (user.username) {
+          localStorage.setItem('dyl_connected_tg', user.username);
+          document.getElementById('postTelegram').value = user.username;
+          document.getElementById('tgStatusBadge').textContent = `✅ 已连接 TG：@${user.username}`;
+          alert(`已自动连接 Telegram 账号 @${user.username}，发帖时将自动带出您的 TG！`);
+        } else {
+          document.getElementById('tgStatusBadge').textContent = `✅ 已连接 TG：${user.first_name || user.id}`;
+          alert('已连接您的 Telegram 账号，请在发帖表单补充您的 @用户名。');
+        }
+        return;
+      }
+
+      const manual = prompt('请输入您的 Telegram 用户名（无需 @，如 dayueliang_tg），或点击确定前往 TG 机器人打开小程序：', localStorage.getItem('dyl_connected_tg') || '');
+      if (manual && manual.trim()) {
+        const cleaned = cleanTg(manual);
+        localStorage.setItem('dyl_connected_tg', cleaned);
+        document.getElementById('postTelegram').value = cleaned;
+        document.getElementById('tgStatusBadge').textContent = `✅ 已连接 TG：@${cleaned}`;
+        alert(`已连接 @${cleaned}！`);
+      } else if (TG_BOT_USERNAME) {
+        window.open(`https://t.me/${cleanTg(TG_BOT_USERNAME)}`, '_blank', 'noopener');
+      }
+    }
+
+    function copyUsdtAddress() {
+      if (!USDT_ADDRESS || USDT_ADDRESS === 'TYourUSDTAddressHerePleaseReplace') {
+        alert('请先在代码配置区填写你的真实 USDT 收款地址！');
+        return;
+      }
+      navigator.clipboard?.writeText(USDT_ADDRESS).then(() => {
+        alert(`已复制 ${USDT_NETWORK} 收款地址：${USDT_ADDRESS}`);
+      }).catch(() => {
+        prompt('请手动复制 USDT 收款地址：', USDT_ADDRESS);
+      });
+    }
+
+    // 三大类型与细分分类切换
+    function selectRegion(region) {
+      activeRegion = region;
+      activeSubcat = 'all';
+      ['all', 'overseas', 'domestic', 'betting'].forEach(k => {
+        document.getElementById('region-' + k).classList.toggle('active', k === region);
+      });
+      renderSubcategories();
+      renderPosts();
+    }
+
+    function renderSubcategories() {
+      const box = document.getElementById('subcatGrid');
+      if (activeRegion === 'overseas') {
+        box.innerHTML = `<button class="cat-chip ${activeSubcat === 'all' ? 'active' : ''}" onclick="selectSubcat('all')">全部海外（12）</button>` +
+          OVERSEAS_CATEGORIES.map(c => `<button class="cat-chip ${activeSubcat === c ? 'active' : ''}" onclick="selectSubcat('${escapeHtml(c)}')">${escapeHtml(c)}</button>`).join('');
+      } else if (activeRegion === 'domestic') {
+        box.innerHTML = `<button class="cat-chip ${activeSubcat === 'all' ? 'active' : ''}" onclick="selectSubcat('all')">全部国内（12）</button>` +
+          DOMESTIC_CATEGORIES.map(c => `<button class="cat-chip ${activeSubcat === c ? 'active' : ''}" onclick="selectSubcat('${escapeHtml(c)}')">${escapeHtml(c)}</button>`).join('');
+      } else if (activeRegion === 'betting') {
+        box.innerHTML = `<button class="cat-chip active" onclick="selectSubcat('all')">🎰 博彩大类（独立类型）</button>`;
+      } else {
+        box.innerHTML = `<span class="hint">当前展示全部频道（海外 / 国内 / 博彩），点击上方类型卡片可按细分分类筛选。</span>`;
+      }
+    }
+
+    function selectSubcat(cat) {
+      activeSubcat = cat;
+      renderSubcategories();
+      renderPosts();
+    }
+
+    function resetAllFilters() {
+      document.getElementById('searchInput').value = '';
+      selectRegion('all');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function scrollToCategories() {
+      document.getElementById('categorySection').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    function syncFormCategories() {
+      const r = document.getElementById('formRegionType').value;
+      const sel = document.getElementById('formCategory');
+      if (r === 'overseas') {
+        sel.innerHTML = OVERSEAS_CATEGORIES.map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('');
+      } else if (r === 'domestic') {
+        sel.innerHTML = DOMESTIC_CATEGORIES.map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('');
+      } else {
+        sel.innerHTML = `<option value="博彩">博彩（独立大类）</option>`;
+      }
+    }
+
     function openPostModal() {
+      syncFormCategories();
+      const savedTg = localStorage.getItem('dyl_connected_tg');
+      if (savedTg && !document.getElementById('postTelegram').value) {
+        document.getElementById('postTelegram').value = savedTg;
+      }
       document.getElementById('postModal').classList.add('show');
+    }
+
+    function openUsdtModal() {
+      document.getElementById('usdtModal').classList.add('show');
     }
 
     function openSupportModal() {
@@ -599,6 +1091,20 @@
       if (e.target.id === id) closeModal(id);
     }
 
+    function maybeShowWelcomeModal() {
+      const todayKey = new Date().toISOString().slice(0, 10);
+      if (localStorage.getItem('dyl_hide_welcome_date') !== todayKey) {
+        document.getElementById('welcomeModal').classList.add('show');
+      }
+    }
+
+    function closeWelcomeModal() {
+      if (document.getElementById('hideWelcomeToday').checked) {
+        localStorage.setItem('dyl_hide_welcome_date', new Date().toISOString().slice(0, 10));
+      }
+      closeModal('welcomeModal');
+    }
+
     async function loadAds() {
       const wrap = document.getElementById('adBannerList');
       try {
@@ -607,7 +1113,6 @@
           .select('*')
           .eq('is_active', true)
           .eq('placement', 'banner')
-          .order('sort_order', { ascending: true })
           .order('created_at', { ascending: false });
 
         if (error || !data || data.length === 0) {
@@ -622,9 +1127,9 @@
             <a class="ad-banner" ${hrefAttr}>
               <div style="display:flex; align-items:center; gap:10px; min-width:0;">
                 <span class="ad-tag">${escapeHtml(ad.label || '广告')}</span>
-                <span style="font-weight:600; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${escapeHtml(ad.title)}</span>
+                <span style="font-weight:700; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${escapeHtml(ad.title)}</span>
               </div>
-              ${ad.image_url ? `<img src="${escapeHtml(ad.image_url)}" crossorigin="anonymous" alt="广告图" />` : '<span style="color:var(--moon); font-size:0.85rem;">查看详情 →</span>'}
+              ${ad.image_url ? `<img src="${escapeHtml(ad.image_url)}" crossorigin="anonymous" alt="广告图" />` : '<span style="color:var(--gold); font-size:0.85rem; font-weight:700;">查看详情 →</span>'}
             </a>
           `;
         }).join('');
@@ -635,7 +1140,7 @@
 
     async function loadPosts() {
       const feed = document.getElementById('postsFeed');
-      feed.innerHTML = '<div class="empty-state">正在加载内容...</div>';
+      feed.innerHTML = '<div class="empty-state">正在加载红色广场内容...</div>';
 
       try {
         const { data, error } = await sb
@@ -648,48 +1153,72 @@
 
         if (error) throw error;
         postsCache = data || [];
-
-        if (postsCache.length === 0) {
-          feed.innerHTML = '<div class="empty-state">暂无已发布内容，点击右上角「+ 发布内容」成为第一位发布者吧！</div>';
-          return;
-        }
-
-        feed.innerHTML = postsCache.map(post => {
-          const tg = cleanTg(post.telegram);
-          const wa = cleanWa(post.whatsapp);
-
-          let mediaHtml = '';
-          if (post.video_url) {
-            mediaHtml += `<div class="post-media"><video src="${escapeHtml(post.video_url)}" controls playsinline preload="metadata"></video></div>`;
-          }
-          if (post.image_url) {
-            mediaHtml += `<div class="post-media"><img src="${escapeHtml(post.image_url)}" crossorigin="anonymous" loading="lazy" alt="${escapeHtml(post.title)}" /></div>`;
-          }
-
-          return `
-            <article class="post-card ${post.is_pinned ? 'pinned' : ''}">
-              ${mediaHtml}
-              <div class="post-body">
-                <div class="badges">
-                  ${post.is_pinned ? '<span class="badge badge-pin">📌 置顶</span>' : ''}
-                  ${post.is_ad ? '<span class="badge badge-ad">✨ 推广</span>' : ''}
-                  <span class="badge badge-time">${escapeHtml(formatTime(post.created_at))}</span>
-                </div>
-                <h3 class="post-title">${escapeHtml(post.title)}</h3>
-                <p class="post-content">${escapeHtml(post.content)}</p>
-                <div class="post-actions">
-                  ${tg ? `<a class="btn btn-tg" href="https://t.me/${escapeHtml(tg)}" target="_blank" rel="noopener">Telegram</a>` : ''}
-                  ${wa ? `<a class="btn btn-wa" href="https://wa.me/${escapeHtml(wa)}" target="_blank" rel="noopener">WhatsApp</a>` : ''}
-                  <button class="btn btn-poster" onclick="generatePoster('${post.id}')">生成海报</button>
-                </div>
-              </div>
-            </article>
-          `;
-        }).join('');
+        renderPosts();
       } catch (err) {
         console.error(err);
-        feed.innerHTML = '<div class="empty-state">加载失败，请检查 Supabase 配置或网络后重试。</div>';
+        feed.innerHTML = '<div class="empty-state">加载失败，请检查网络或 Supabase 配置后重试。</div>';
       }
+    }
+
+    function renderPosts() {
+      const feed = document.getElementById('postsFeed');
+      const kw = (document.getElementById('searchInput')?.value || '').trim().toLowerCase();
+
+      const filtered = postsCache.filter(post => {
+        const rType = post.region_type || 'overseas';
+        const catVal = rType === 'betting' ? '博彩' : (post.category || '');
+
+        if (activeRegion !== 'all' && rType !== activeRegion) return false;
+        if (activeRegion !== 'all' && activeRegion !== 'betting' && activeSubcat !== 'all') {
+          if (catVal !== activeSubcat) return false;
+        }
+        if (kw) {
+          const hay = `${post.title || ''} ${post.content || ''} ${regionName(rType)} ${catVal} ${post.telegram || ''}`.toLowerCase();
+          if (!hay.includes(kw)) return false;
+        }
+        return true;
+      });
+
+      if (filtered.length === 0) {
+        feed.innerHTML = '<div class="empty-state">当前分类或搜索条件下暂无已通过内容，点击右上角「+ 免费发布」提交入驻吧！</div>';
+        return;
+      }
+
+      feed.innerHTML = filtered.map(post => {
+        const tg = cleanTg(post.telegram);
+        const wa = cleanWa(post.whatsapp);
+        const rType = post.region_type || 'overseas';
+        const catDisplay = rType === 'betting' ? '博彩' : `${regionName(rType)} · ${post.category || '综合'}`;
+
+        let mediaHtml = '';
+        if (post.video_url) {
+          mediaHtml += `<div class="post-media"><video src="${escapeHtml(post.video_url)}" controls playsinline preload="metadata"></video></div>`;
+        }
+        if (post.image_url) {
+          mediaHtml += `<div class="post-media"><img src="${escapeHtml(post.image_url)}" crossorigin="anonymous" loading="lazy" alt="${escapeHtml(post.title)}" /></div>`;
+        }
+
+        return `
+          <article class="post-card ${post.is_pinned ? 'pinned' : ''}">
+            ${mediaHtml}
+            <div class="post-body">
+              <div class="badges">
+                ${post.is_pinned ? '<span class="badge badge-pin">📌 置顶</span>' : ''}
+                ${post.is_ad ? '<span class="badge badge-ad">✨ 推广</span>' : ''}
+                <span class="badge badge-cat">${escapeHtml(catDisplay)}</span>
+                <span class="badge badge-time">${escapeHtml(formatTime(post.created_at))}</span>
+              </div>
+              <h3 class="post-title">${escapeHtml(post.title)}</h3>
+              <p class="post-content">${escapeHtml(post.content)}</p>
+              <div class="post-actions">
+                ${tg ? `<a class="btn btn-tg" href="https://t.me/${escapeHtml(tg)}" target="_blank" rel="noopener">Telegram</a>` : ''}
+                ${wa ? `<a class="btn btn-wa" href="https://wa.me/${escapeHtml(wa)}" target="_blank" rel="noopener">WhatsApp</a>` : ''}
+                <button class="btn btn-poster" onclick="generatePoster('${post.id}')">生成海报</button>
+              </div>
+            </div>
+          </article>
+        `;
+      }).join('');
     }
 
     async function uploadFile(file, prefix) {
@@ -707,6 +1236,8 @@
     async function submitPost(e) {
       e.preventDefault();
       const btn = document.getElementById('submitPostBtn');
+      const region_type = document.getElementById('formRegionType').value;
+      const category = region_type === 'betting' ? '博彩' : document.getElementById('formCategory').value;
       const title = document.getElementById('postTitle').value.trim();
       const content = document.getElementById('postContent').value.trim();
       const telegram = cleanTg(document.getElementById('postTelegram').value);
@@ -734,6 +1265,8 @@
         if (vidFile) video_url = await uploadFile(vidFile, 'videos');
 
         const { error } = await sb.from('posts').insert([{
+          region_type,
+          category,
           title,
           content,
           telegram: telegram || null,
@@ -747,7 +1280,7 @@
 
         if (error) throw error;
 
-        alert('提交成功！内容已进入审核队列，通过后将在首页展示。');
+        alert('免费入驻提交成功！内容已进入后台审核队列，通过后将在首页展示。');
         document.getElementById('postForm').reset();
         closeModal('postModal');
       } catch (err) {
@@ -759,30 +1292,24 @@
       }
     }
 
-    // 绘制圆圆的大月亮 Logo 到 Canvas
+    // 绘制红色主题大月亮海报
     function drawMoonOnCanvas(ctx, cx, cy, r) {
       ctx.save();
       const glow = ctx.createRadialGradient(cx, cy, r * 0.4, cx, cy, r * 1.45);
-      glow.addColorStop(0, 'rgba(255, 227, 138, 0.35)');
-      glow.addColorStop(1, 'rgba(255, 227, 138, 0)');
+      glow.addColorStop(0, 'rgba(255, 212, 121, 0.4)');
+      glow.addColorStop(1, 'rgba(255, 212, 121, 0)');
       ctx.fillStyle = glow;
       ctx.beginPath();
       ctx.arc(cx, cy, r * 1.45, 0, Math.PI * 2);
       ctx.fill();
 
       const grad = ctx.createRadialGradient(cx - r * 0.25, cy - r * 0.25, r * 0.1, cx, cy, r);
-      grad.addColorStop(0, '#fffbe6');
-      grad.addColorStop(0.6, '#ffe38a');
-      grad.addColorStop(1, '#f2b84b');
+      grad.addColorStop(0, '#fff9de');
+      grad.addColorStop(0.6, '#ffd479');
+      grad.addColorStop(1, '#ff7b29');
       ctx.fillStyle = grad;
       ctx.beginPath();
       ctx.arc(cx, cy, r, 0, Math.PI * 2);
-      ctx.fill();
-
-      ctx.fillStyle = 'rgba(214, 152, 46, 0.2)';
-      ctx.beginPath();
-      ctx.arc(cx - r * 0.25, cy - r * 0.2, r * 0.15, 0, Math.PI * 2);
-      ctx.arc(cx + r * 0.3, cy + r * 0.22, r * 0.2, 0, Math.PI * 2);
       ctx.fill();
       ctx.restore();
     }
@@ -823,7 +1350,7 @@
           text: url,
           width: size,
           height: size,
-          colorDark: '#0b1020',
+          colorDark: '#2b060c',
           colorLight: '#ffffff',
           correctLevel: QRCode.CorrectLevel.M
         });
@@ -864,26 +1391,23 @@
       const W = canvas.width;
       const H = canvas.height;
 
-      // 背景
       const bgGrad = ctx.createLinearGradient(0, 0, W, H);
-      bgGrad.addColorStop(0, '#0a1022');
-      bgGrad.addColorStop(0.55, '#111a36');
-      bgGrad.addColorStop(1, '#090e1c');
+      bgGrad.addColorStop(0, '#2a060c');
+      bgGrad.addColorStop(0.55, '#470b15');
+      bgGrad.addColorStop(1, '#180307');
       ctx.fillStyle = bgGrad;
       ctx.fillRect(0, 0, W, H);
 
-      // 顶部品牌区：圆圆的大月亮 + 官网名字「大月亮」
       drawMoonOnCanvas(ctx, 98, 96, 42);
-      ctx.fillStyle = '#ffe38a';
+      ctx.fillStyle = '#ffd479';
       ctx.font = 'bold 42px sans-serif';
       ctx.fillText(SITE_NAME, 158, 102);
 
-      ctx.fillStyle = '#9fb0d8';
+      ctx.fillStyle = '#f5c6cc';
       ctx.font = '22px sans-serif';
-      ctx.fillText('扫码访问「大月亮」查看更多精彩内容', 158, 136);
+      ctx.fillText('扫码进入「大月亮」免费入驻与推广', 158, 136);
 
-      // 分割线
-      ctx.strokeStyle = 'rgba(255, 227, 138, 0.22)';
+      ctx.strokeStyle = 'rgba(255, 212, 121, 0.32)';
       ctx.lineWidth = 2;
       ctx.beginPath();
       ctx.moveTo(56, 166);
@@ -891,8 +1415,6 @@
       ctx.stroke();
 
       let cursorY = 205;
-
-      // 如有配图则绘制
       const postImg = await loadImageSafe(post.image_url);
       if (postImg) {
         const boxW = W - 112;
@@ -912,30 +1434,26 @@
         cursorY += boxH + 34;
       }
 
-      // 帖子标题
       ctx.fillStyle = '#ffffff';
       ctx.font = 'bold 36px sans-serif';
       cursorY = wrapText(ctx, post.title, 56, cursorY + 10, W - 112, 48, 2);
 
-      // 帖子文案
-      ctx.fillStyle = '#d3ddf5';
+      ctx.fillStyle = '#f7d8dc';
       ctx.font = '26px sans-serif';
       const maxContentLines = postImg ? 5 : 11;
       cursorY = wrapText(ctx, post.content, 56, cursorY + 12, W - 112, 38, maxContentLines);
 
-      // 联系方式提示
       const contacts = [];
       if (post.telegram) contacts.push(`TG: @${cleanTg(post.telegram)}`);
       if (post.whatsapp) contacts.push(`WA: ${cleanWa(post.whatsapp)}`);
       if (contacts.length > 0) {
-        ctx.fillStyle = '#ffe38a';
+        ctx.fillStyle = '#ffd479';
         ctx.font = 'bold 24px sans-serif';
         ctx.fillText(contacts.join('   |   '), 56, H - 235);
       }
 
-      // 底部二维码卡片
       const footerY = H - 205;
-      ctx.fillStyle = 'rgba(255, 255, 255, 0.06)';
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.08)';
       ctx.beginPath();
       ctx.roundRect(56, footerY, W - 112, 156, 20);
       ctx.fill();
@@ -954,10 +1472,10 @@
       ctx.font = 'bold 28px sans-serif';
       ctx.fillText(`${SITE_NAME}官方网站`, 222, footerY + 64);
 
-      ctx.fillStyle = '#9fb0d8';
+      ctx.fillStyle = '#f5c6cc';
       ctx.font = '20px sans-serif';
       ctx.fillText('长按识别二维码进入官网', 222, footerY + 102);
-      ctx.fillStyle = '#7384ad';
+      ctx.fillStyle = '#d69ea6';
       ctx.font = '18px sans-serif';
       ctx.fillText(SITE_URL.slice(0, 42), 222, footerY + 132);
     }
@@ -965,11 +1483,14 @@
     function downloadPoster() {
       const canvas = document.getElementById('posterCanvas');
       const link = document.createElement('a');
-      link.download = `大月亮海报_${Date.now()}.png`;
+      link.download = `大月亮红色海报_${Date.now()}.png`;
       link.href = canvas.toDataURL('image/png');
       link.click();
     }
 
+    renderSubcategories();
+    initTelegramAutoConnect();
+    maybeShowWelcomeModal();
     loadAds();
     loadPosts();
   </script>
