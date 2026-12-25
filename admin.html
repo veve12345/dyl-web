@@ -377,7 +377,7 @@
       </p>
       <form onsubmit="saveStaffRole(event)">
         <div class="grid-2">
-          <input id="staffEmail" class="form-control" type="email" required placeholder="员工登录邮箱（如 staff01@gmail.com）" />
+          <input id="staffEmail" class="form-control" type="text" required placeholder="员工账号或邮箱（如 staff01 或 staff01@staff.local）" />
           <select id="staffRoleType" class="form-control">
             <option value="sub_agent">子代理（Sub-Agent）</option>
             <option value="reviewer">审核员工（Reviewer）</option>
@@ -404,7 +404,7 @@
     <h1>大月亮 · 管理后台</h1>
     <p>请使用 Supabase 管理员邮箱与密码登录，审核免费入驻帖子、配置置顶广告与 USDT 入款指引。</p>
     <form onsubmit="handleLogin(event)">
-      <input id="loginEmail" class="form-control" type="email" required placeholder="管理员邮箱（如 acelow808@gmail.com）" />
+      <input id="loginEmail" class="form-control" type="text" required placeholder="账号或邮箱（员工可填如 staff01，管理员填邮箱）" />
       <input id="loginPassword" class="form-control" type="password" required placeholder="登录密码" />
       <button type="submit" class="btn btn-red-gold" style="width:100%; padding:12px 16px; font-size:0.96rem;">立即登录后台</button>
     </form>
@@ -550,9 +550,20 @@
       loadAdminPosts();
     }
 
+    const STAFF_ACCOUNT_DOMAIN = 'staff.dayueliang.local';
+
+    function normalizeAccountToEmail(accountOrEmail) {
+      const raw = (accountOrEmail || '').trim().toLowerCase();
+      if (!raw) return '';
+      if (raw.includes('@')) return raw;
+      const safeUser = raw.replace(/[^a-z0-9._-]/g, '');
+      return `${safeUser}@${STAFF_ACCOUNT_DOMAIN}`;
+    }
+
     async function handleLogin(e) {
       e.preventDefault();
-      const email = document.getElementById('loginEmail').value.trim();
+      const rawAccount = document.getElementById('loginEmail').value.trim();
+      const email = normalizeAccountToEmail(rawAccount);
       const password = document.getElementById('loginPassword').value;
       const { error } = await sb.auth.signInWithPassword({ email, password });
       if (error) {
@@ -909,7 +920,7 @@
     async function saveStaffRole(e) {
       e.preventDefault();
       if (!currentPerm.isSuperAdmin) return alert('仅主管理员可操作');
-      const email = document.getElementById('staffEmail').value.trim().toLowerCase();
+      const email = normalizeAccountToEmail(document.getElementById('staffEmail').value);
       const role = document.getElementById('staffRoleType').value;
       const note = document.getElementById('staffNote').value.trim();
       const can_review = document.getElementById('permReview').checked;
