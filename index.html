@@ -880,11 +880,11 @@
           </button>
           <button id="region-overseas" class="region-card-btn" onclick="selectRegion('overseas')">
             海外类型
-            <span class="sub-hint">18 细分</span>
+            <span class="sub-hint">19 细分</span>
           </button>
           <button id="region-domestic" class="region-card-btn" onclick="selectRegion('domestic')">
             国内类型
-            <span class="sub-hint">18 细分</span>
+            <span class="sub-hint">19 细分</span>
           </button>
           <button id="region-betting" class="region-card-btn" onclick="selectRegion('betting')">
             博彩类型
@@ -928,7 +928,7 @@
       </div>
       <div class="notice-box">
         <p style="font-weight:700; color:var(--gold); margin-bottom:4px;">免费入驻 · 审核上线 · 后期置顶</p>
-        <p>1. 支持选择<strong>海外</strong>（18细分）、<strong>国内</strong>（18细分）或<strong>博彩</strong>发布。</p>
+        <p>1. 支持选择<strong>海外</strong>（19细分）、<strong>国内</strong>（19细分）或<strong>博彩</strong>发布。</p>
         <p>2. 支持一键连接 TG 账号，提交后由后台审核，通过后可申请置顶。</p>
         <p>3. 付费置顶或广告合作请查看 <strong>USDT 入款通知</strong> 并联系客服核对。</p>
       </div>
@@ -1125,7 +1125,7 @@
       '海外打粉', '海外AI建模', '海外翻译器', '海外卡商',
       '海外接码', '海外招商', '海外群主', '海外投流',
       '海外代付', '海外支付', '海外引流', '海外社媒代运营',
-      '海外梯子/代理', '海外云服务器/域名'
+      '海外梯子/代理', '海外云服务器/域名', '海外美工P图'
     ];
 
     const DOMESTIC_CATEGORIES = [
@@ -1133,7 +1133,7 @@
       '打粉', 'AI建模', '翻译器', '卡商',
       '接码', '招商', '群主', '投流',
       '代付', '支付', '引流', '社媒代运营',
-      '代理/线路', '云服务器/域名'
+      '代理/线路', '云服务器/域名', '美工P图'
     ];
 
     const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
@@ -1408,10 +1408,10 @@
     function renderSubcategories() {
       const box = document.getElementById('subcatGrid');
       if (activeRegion === 'overseas') {
-        box.innerHTML = `<button class="cat-chip ${activeSubcat === 'all' ? 'active' : ''}" onclick="selectSubcat('all')">全部海外（18）</button>` +
+        box.innerHTML = `<button class="cat-chip ${activeSubcat === 'all' ? 'active' : ''}" onclick="selectSubcat('all')">全部海外（19）</button>` +
           OVERSEAS_CATEGORIES.map(c => `<button class="cat-chip ${activeSubcat === c ? 'active' : ''}" onclick="selectSubcat('${escapeHtml(c)}')">${escapeHtml(c)}</button>`).join('');
       } else if (activeRegion === 'domestic') {
-        box.innerHTML = `<button class="cat-chip ${activeSubcat === 'all' ? 'active' : ''}" onclick="selectSubcat('all')">全部国内（18）</button>` +
+        box.innerHTML = `<button class="cat-chip ${activeSubcat === 'all' ? 'active' : ''}" onclick="selectSubcat('all')">全部国内（19）</button>` +
           DOMESTIC_CATEGORIES.map(c => `<button class="cat-chip ${activeSubcat === c ? 'active' : ''}" onclick="selectSubcat('${escapeHtml(c)}')">${escapeHtml(c)}</button>`).join('');
       } else if (activeRegion === 'betting') {
         box.innerHTML = `<button class="cat-chip active" onclick="selectSubcat('all')">🎰 博彩大类（独立类型）</button>`;
