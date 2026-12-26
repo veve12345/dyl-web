@@ -594,6 +594,21 @@
       white-space: nowrap;
     }
 
+    .grab-stats-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      padding-top: 3px;
+      font-size: 0.6rem;
+      color: var(--muted);
+    }
+
+    .grab-stats-row span {
+      background: rgba(255, 255, 255, 0.05);
+      border-radius: 4px;
+      padding: 1px 4px;
+    }
+
     .post-actions {
       display: flex;
       align-items: center;
@@ -1176,6 +1191,41 @@
       return '海外';
     }
 
+    function formatStatNum(n) {
+      const num = Number(n) || 0;
+      if (num >= 10000) return (num / 10000).toFixed(1).replace(/\.0$/, '') + 'w';
+      if (num >= 1000) return (num / 1000).toFixed(1).replace(/\.0$/, '') + 'k';
+      return String(num);
+    }
+
+    async function trackPostStat(postId, field) {
+      if (!postId || !['view', 'click', 'watch', 'contact'].includes(field)) return;
+      const key = `dyl_stat_${field}_${postId}`;
+      if (sessionStorage.getItem(key)) return;
+      sessionStorage.setItem(key, '1');
+
+      const colMap = {
+        view: 'view_count',
+        click: 'click_count',
+        watch: 'watch_count',
+        contact: 'contact_count'
+      };
+      const col = colMap[field];
+      const post = postsCache.find(p => String(p.id) === String(postId));
+      if (post && col) {
+        post[col] = (Number(post[col]) || 0) + 1;
+      }
+
+      try {
+        await sb.rpc('increment_post_stat', {
+          p_post_id: String(postId),
+          p_field: field
+        });
+      } catch (err) {
+        console.warn('stat rpc error:', err);
+      }
+    }
+
     function applyTelegramThemeAndExpand() {
       const tgWebApp = window.Telegram && window.Telegram.WebApp;
       if (!tgWebApp) return;
@@ -1592,16 +1642,27 @@
       const post = postsCache.find(p => String(p.id) === String(postId));
       if (!post) return;
 
+      trackPostStat(post.id, 'view');
+      trackPostStat(post.id, 'watch');
+
       const tg = cleanTg(post.telegram);
       const wa = cleanWa(post.whatsapp);
       const rType = post.region_type || 'overseas';
       const catDisplay = rType === 'betting' ? '博彩' : `${regionName(rType)} · ${post.category || '综合'}`;
+      const vCnt = formatStatNum(post.view_count);
+      const cCnt = formatStatNum(post.click_count);
+      const wCnt = formatStatNum(post.watch_count);
+      const ctCnt = formatStatNum(post.contact_count);
 
       document.getElementById('detailModalTitle').textContent = post.title || '帖子详情';
       document.getElementById('detailBadges').innerHTML = `
         ${post.is_pinned ? '<span class="badge badge-pin">📌 置顶</span>' : ''}
         ${post.is_ad ? '<span class="badge badge-ad">✨ 推广</span>' : ''}
         <span class="badge badge-cat">${escapeHtml(catDisplay)}</span>
+        <span class="badge badge-time">浏览 ${escapeHtml(vCnt)}</span>
+        <span class="badge badge-time">点击 ${escapeHtml(cCnt)}</span>
+        <span class="badge badge-time">观看 ${escapeHtml(wCnt)}</span>
+        <span class="badge badge-time">联系 ${escapeHtml(ctCnt)}</span>
         <span class="badge badge-time">${escapeHtml(formatTime(post.created_at))}</span>
       `;
 
@@ -1614,10 +1675,10 @@
 
       const actionButtons = [];
       if (tg) {
-        actionButtons.push(`<a class="btn btn-tg" href="https://t.me/${escapeHtml(tg)}" target="_blank" rel="noopener">联系 TG (@${escapeHtml(tg)})</a>`);
+        actionButtons.push(`<a class="btn btn-tg" onclick="trackPostStat('${escapeHtml(String(post.id))}', 'contact')" href="https://t.me/${escapeHtml(tg)}" target="_blank" rel="noopener">联系 TG (@${escapeHtml(tg)})</a>`);
       }
       if (wa) {
-        actionButtons.push(`<a class="btn btn-wa" href="https://wa.me/${escapeHtml(wa)}" target="_blank" rel="noopener">联系 WA</a>`);
+        actionButtons.push(`<a class="btn btn-wa" onclick="trackPostStat('${escapeHtml(String(post.id))}', 'contact')" href="https://wa.me/${escapeHtml(wa)}" target="_blank" rel="noopener">联系 WA</a>`);
       }
       actionButtons.push(`<a class="btn btn-dark" href="/post/${encodeURIComponent(String(post.id))}">独立页面</a>`);
       actionButtons.push(`<button class="btn btn-poster" onclick="closeModal('postDetailModal'); generatePoster('${escapeHtml(String(post.id))}');">生成海报</button>`);
@@ -1682,29 +1743,54 @@
 
         const rawSummary = (post.content || '').replace(/\s+/g, ' ').trim();
         const shortSummary = rawSummary.length > 40 ? rawSummary.slice(0, 40) + '…' : rawSummary;
+        const postIdEsc = escapeHtml(String(post.id));
+        const vCnt = formatStatNum(post.view_count);
+        const cCnt = formatStatNum(post.click_count);
+        const wCnt = formatStatNum(post.watch_count);
+        const ctCnt = formatStatNum(post.contact_count);
+
+        const coverHtmlWithStat = post.image_url
+          ? `<a class="grab-cover grab-cover-link" onclick="trackPostStat('${postIdEsc}', 'click')" href="${postSeoHref}">
+               <img src="${escapeHtml(post.image_url)}" crossorigin="anonymous" loading="lazy" alt="${escapeHtml(post.title)}" />
+               ${topCornerTag}
+               ${promoTag}
+             </a>`
+          : `<a class="grab-cover grab-cover-link" onclick="trackPostStat('${postIdEsc}', 'click')" href="${postSeoHref}">
+               <div class="grab-cover-placeholder">
+                 <span>🌙 ${escapeHtml(SITE_NAME)}</span>
+               </div>
+               ${topCornerTag}
+               ${promoTag}
+             </a>`;
 
         return `
           <article class="post-card ${post.is_pinned ? 'pinned' : ''}">
-            ${coverHtml}
+            ${coverHtmlWithStat}
             <div class="grab-body">
               <div class="badges">
                 ${post.is_pinned ? '<span class="badge badge-pin">置顶</span>' : ''}
                 <span class="badge badge-cat">${escapeHtml(catDisplay)}</span>
               </div>
-              <a class="post-text-link" href="${postSeoHref}">
+              <a class="post-text-link" onclick="trackPostStat('${postIdEsc}', 'click')" href="${postSeoHref}">
                 <h3 class="post-title">${escapeHtml(post.title)}</h3>
                 <p class="post-summary">${escapeHtml(shortSummary || '点击查看详情')}</p>
               </a>
+              <div class="grab-stats-row">
+                <span>浏览 ${escapeHtml(vCnt)}</span>
+                <span>点击 ${escapeHtml(cCnt)}</span>
+                <span>观看 ${escapeHtml(wCnt)}</span>
+                <span>联系 ${escapeHtml(ctCnt)}</span>
+              </div>
               <div class="grab-meta-row">
                 <span>${tg ? 'TG @' + escapeHtml(tg) : '已认证入驻'}</span>
                 <span class="grab-meta-sub">${escapeHtml(shortDate)}</span>
               </div>
             </div>
             <div class="post-actions">
-              <a class="btn btn-dark" href="${postSeoHref}">详情</a>
-              ${tg ? `<a class="btn btn-tg" href="https://t.me/${escapeHtml(tg)}" target="_blank" rel="noopener">TG</a>` : ''}
-              ${wa ? `<a class="btn btn-wa" href="https://wa.me/${escapeHtml(wa)}" target="_blank" rel="noopener">WA</a>` : ''}
-              <button class="btn btn-poster" onclick="generatePoster('${escapeHtml(String(post.id))}')">海报</button>
+              <a class="btn btn-dark" onclick="trackPostStat('${postIdEsc}', 'click')" href="${postSeoHref}">详情</a>
+              ${tg ? `<a class="btn btn-tg" onclick="trackPostStat('${postIdEsc}', 'contact')" href="https://t.me/${escapeHtml(tg)}" target="_blank" rel="noopener">TG</a>` : ''}
+              ${wa ? `<a class="btn btn-wa" onclick="trackPostStat('${postIdEsc}', 'contact')" href="https://wa.me/${escapeHtml(wa)}" target="_blank" rel="noopener">WA</a>` : ''}
+              <button class="btn btn-poster" onclick="generatePoster('${postIdEsc}')">海报</button>
             </div>
           </article>
         `;
